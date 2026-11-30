@@ -1,6 +1,9 @@
 # Instructions for AP Physics 1 mini-lessons (PhysicsSims)
 
 This repo is published with GitHub Pages at https://luckiphysics.github.io/PhysicsSims/ (repo: LuckiPhysics/PhysicsSims).
+
+> **New lesson work now happens in a separate repo.** This repo is the public shelf: add only things meant to be public, and never move, rename, or delete existing files (printed QR codes point at `ap1/`). Edit listing pages here by hand; don't run `gen.py` on this repo. `_config.yml` keeps the CLAUDE.md files off the website; list any new one there too.
+
 Every flipped-classroom unit follows the format set by `ap1/momentum/ml1-momentum.html`. Use that file as the reference.
 **Honors Physics lessons:** also read `honors/CLAUDE.md`. It covers Honors notation (E<sub>g</sub>, E<sub>el</sub>, LOL diagrams, no open/closed systems) and how to port the AP Energy review lessons.
 

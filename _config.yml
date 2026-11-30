@@ -1,0 +1,6 @@
+# GitHub Pages (Jekyll) settings.
+# Keep Claude's instruction files in the repo but off the public website.
+# If you add another CLAUDE.md in a new folder, list it here too.
+exclude:
+  - CLAUDE.md
+  - honors/CLAUDE.md
