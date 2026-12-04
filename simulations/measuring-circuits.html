@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Measuring Any Circuit</title>
+<style>
+
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --ink: #172033; --muted: #5a6478; --line: #d9deea;
+    --accent: #2563eb; --accent-ink: #ffffff; --accent-soft: #e6eefe;
+    --good: #15803d; --good-soft: #e4f6ea; --bad: #b42318; --bad-soft: #fde8e6;
+    --note: #b45309; --note-soft: #fff4e0; --cartA: #2563eb; --cartB: #dc2626; --track: #9aa3b5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f172a; --card: #1e293b; --ink: #e8edf6; --muted: #9aa6bc; --line: #334155;
+      --accent: #60a5fa; --accent-ink: #0b1220; --accent-soft: #1e3a5f;
+      --good: #4ade80; --good-soft: #14321f; --bad: #f87171; --bad-soft: #3b1717;
+      --note: #fbbf24; --note-soft: #3a2a0c; --cartA: #60a5fa; --cartB: #f87171; --track: #64748b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f172a; --card: #1e293b; --ink: #e8edf6; --muted: #9aa6bc; --line: #334155;
+    --accent: #60a5fa; --accent-ink: #0b1220; --accent-soft: #1e3a5f;
+    --good: #4ade80; --good-soft: #14321f; --bad: #f87171; --bad-soft: #3b1717;
+    --note: #fbbf24; --note-soft: #3a2a0c; --cartA: #60a5fa; --cartB: #f87171; --track: #64748b;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 19px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: pointer; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .kicker { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .theme-btn { min-height: 48px; min-width: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 15px; }
+  .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0 4px; }
+  .progress > div { height: 100%; background: var(--accent); width: 0; transition: width .25s; }
+  .stepcount { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; margin-bottom: 16px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 24px; line-height: 1.25; margin: 0 0 12px; }
+  p { margin: 0 0 14px; }
+  .muted { color: var(--muted); }
+  .notes-tag { display: inline-block; font-size: 14px; font-weight: 700; color: var(--note); background: var(--note-soft); border-radius: 8px; padding: 4px 10px; margin-bottom: 10px; }
+  .notes-box { border-left: 5px solid var(--note); background: var(--note-soft); border-radius: 10px; padding: 12px 14px; margin: 14px 0; }
+  .eq { font-size: 34px; font-weight: 800; text-align: center; margin: 10px 0 6px; letter-spacing: .02em; }
+  .big-btn { display: block; width: 100%; min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 12px 16px; text-align: left; margin: 10px 0; font-size: 19px; }
+  .big-btn.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .big-btn.right { border-color: var(--good); background: var(--good-soft); }
+  .big-btn.wrong { border-color: var(--bad); background: var(--bad-soft); }
+  .primary { min-height: 56px; border-radius: 14px; border: none; background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 0 22px; font-size: 19px; }
+  .primary:disabled { opacity: .4; }
+  .ghost { min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 20px; font-weight: 600; }
+  .feedback { border-radius: 12px; padding: 12px 14px; margin-top: 12px; display: none; }
+  .feedback.show { display: block; }
+  .feedback.good { background: var(--good-soft); border: 1px solid var(--good); }
+  .feedback.bad { background: var(--bad-soft); border: 1px solid var(--bad); }
+  .reveal { display: none; }
+  .reveal.show { display: block; animation: fade .25s; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .step-line { border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 12px; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { fill: var(--ink); font-family: inherit; }
+  .slider-row { margin: 16px 0; }
+  .slider-row label { display: flex; justify-content: space-between; font-weight: 600; }
+  input[type=range] { width: 100%; height: 44px; -webkit-appearance: none; appearance: none; background: transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height: 8px; background: var(--line); border-radius: 99px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); margin-top: -14px; border: 3px solid var(--card); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  input[type=range]::-moz-range-track { height: 8px; background: var(--line); border-radius: 99px; }
+  input[type=range]::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); border: 3px solid var(--card); }
+  .readout { text-align: center; font-size: 24px; font-weight: 800; margin-top: 6px; }
+  .num-row { display: flex; gap: 10px; align-items: stretch; margin: 12px 0; }
+  .sign-btn { min-width: 64px; min-height: 60px; border-radius: 14px; border: 2px solid var(--accent); background: var(--accent-soft); font-size: 28px; font-weight: 800; }
+  .num-input { flex: 1; min-height: 60px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 14px; font-size: 24px; min-width: 0; }
+  .units { align-self: center; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .text-input { width: 100%; min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 12px 14px; font-size: 20px; }
+  textarea.text-input { min-height: 90px; resize: vertical; }
+  table.wx { width: 100%; border-collapse: collapse; font-size: 17px; margin: 8px 0; }
+  table.wx th, table.wx td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; }
+  nav.bottom {
+    position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  nav.bottom .inner { max-width: 720px; margin: 0 auto; display: flex; gap: 12px; }
+  nav.bottom .ghost { flex: 0 0 auto; }
+  nav.bottom .primary { flex: 1; }
+  .hint { font-size: 16px; color: var(--muted); margin-top: 8px; }
+  /* Results card */
+  .results { border: 3px solid var(--accent); }
+  .results h2 { margin-bottom: 4px; }
+  .res-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .res-row:last-child { border-bottom: none; }
+  .badge { font-weight: 700; white-space: nowrap; }
+  .badge.g { color: var(--good); } .badge.y { color: var(--note); } .badge.r { color: var(--bad); }
+  .score-big { font-size: 44px; font-weight: 800; color: var(--accent); line-height: 1; }
+  .check-row { display: flex; gap: 12px; align-items: center; min-height: 56px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 14px; margin: 10px 0; background: var(--card); width: 100%; text-align: left; }
+  .check-row .box { width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--accent); flex: 0 0 auto; display: grid; place-items: center; font-weight: 800; }
+  .check-row.on .box { background: var(--accent); color: var(--accent-ink); }
+  .shot-tip { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-size: 17px; }
+  section.step { display: none; }
+  section.step.active { display: block; }
+  .back-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: none; font-weight: 600; font-size: 16px; }
+  /* Teacher view (?teacher): every part at once, answers shown */
+  .teacher-banner { display: none; background: var(--note-soft); border: 2px solid var(--note); border-radius: 14px; padding: 14px 16px; margin: 8px 0 16px; font-size: 17px; }
+  .teacher-banner a { color: var(--accent); font-weight: 700; }
+  .part-label { display: none; font-size: 14px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 26px 0 8px; }
+  .teacher-note { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 16px; }
+  .teacher-note ul { margin: 6px 0 0; padding-left: 20px; }
+  body.teacher { padding-bottom: 32px; }
+  body.teacher section.step { display: block; }
+  body.teacher .teacher-banner, body.teacher .part-label { display: block; }
+  body.teacher nav.bottom, body.teacher .progress, body.teacher .stepcount, body.teacher #dirReveal, body.teacher #wxNext { display: none !important; }
+  /* ---- School theme: maroon & gold accents (sample C) ---- */
+  :root, :root[data-theme="light"] { --accent: #7a1f2e; --accent-soft: #f6e9eb; --accent-ink: #ffffff; --gold: #e8bf55; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --accent: #c05467; --accent-soft: #3b1a21; --accent-ink: #ffffff; }
+  }
+  :root[data-theme="dark"] { --accent: #c05467; --accent-soft: #3b1a21; --accent-ink: #ffffff; }
+  .card { border-top: 5px solid var(--gold); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .back-link, :root:not([data-theme="light"]) .score-big, :root:not([data-theme="light"]) .teacher-banner a { color: #e6a3ae; } }
+  :root[data-theme="dark"] .back-link, :root[data-theme="dark"] .score-big, :root[data-theme="dark"] .teacher-banner a { color: #e6a3ae; }
+
+  /* ---- Honors series/parallel extras ---- */
+  svg .w { stroke: var(--ink); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  svg .thin { stroke: var(--ink); stroke-width: 2; fill: none; }
+  svg .lbl { fill: var(--ink); font-size: 20px; font-weight: 700; }
+  svg .sm { fill: var(--muted); font-size: 17px; font-weight: 600; }
+  svg .acc { fill: var(--accent); }
+  svg .note { fill: var(--note); font-weight: 800; }
+  svg .card-bg { fill: var(--card); }
+  svg .dot { fill: var(--accent); }
+  svg .glass { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
+  svg .glow { fill: #facc15; }
+  svg .metal { fill: #9aa3b5; stroke: var(--ink); stroke-width: 2; }
+  svg .batt { fill: var(--card); stroke: var(--ink); stroke-width: 3; }
+  svg .grid { stroke: var(--line); stroke-width: 1.5; }
+  svg .stair { stroke: var(--accent); stroke-width: 5; fill: none; stroke-linejoin: round; }
+  svg .road { stroke: var(--line); stroke-width: 26; fill: none; stroke-linecap: round; }
+  svg .booth { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; }
+  .reveal-btn { width: 100%; margin-top: 12px; }
+  .pic-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pic-row .big-btn { margin: 0; text-align: center; font-weight: 700; padding: 8px 4px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+  .seg .big-btn { margin: 0; text-align: center; font-weight: 700; padding: 8px 6px; font-size: 17px; }
+  .readout-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; margin: 8px 0; }
+  .readout-row div { background: var(--accent-soft); border-radius: 12px; padding: 8px 4px; font-size: 16px; }
+  .readout-row b { display: block; font-size: 24px; }
+  table.wx td.fill { font-weight: 800; color: var(--accent); }
+  .skip { border: 2px dashed var(--line); border-radius: 12px; padding: 10px 14px; margin: 12px 0; font-size: 17px; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) svg .metal { fill: #64748b; } }
+  :root[data-theme="dark"] svg .metal { fill: #64748b; }
+  body.teacher .reveal { display: block; }
+  body.teacher .reveal-btn { display: none !important; }
+  a.big-btn { text-decoration: none; color: inherit; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back-link" href="index.html">← Simulations</a>
+  <div class="teacher-banner">
+    <strong>Teacher view.</strong> Every part is shown at once, with every correct meter spot highlighted and the feedback students get for each wrong answer.
+    Students use the <a href="measuring-circuits.html">regular link</a>.
+  </div>
+  <header class="top">
+    <div class="kicker">Physics Simulation · Circuits</div>
+    <button class="theme-btn" id="themeBtn" aria-label="Switch light or dark mode">Theme: Auto</button>
+  </header>
+  <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+  <div class="stepcount" id="stepCount"></div>
+
+  <!-- 0 Start -->
+  <section class="step" data-title="Start">
+    <div class="card">
+      <h1>Measuring Any Circuit</h1>
+      <p class="muted">About 10 minutes · Where the ammeter and voltmeter go</p>
+      <p>In a lab you often need the current through one resistor and the voltage across it, in a circuit you've never seen. The big idea: no matter how scary the circuit looks, each measurement only cares about <strong>one spot</strong>.</p>
+    </div>
+  </section>
+
+  <!-- 1 Two rules -->
+  <section class="step" data-title="Two meters, two rules">
+    <div class="card">
+      <h2>Two meters, two rules</h2>
+      <table class="wx">
+        <tr><th></th><th>Ammeter (current)</th><th>Voltmeter (voltage)</th></tr>
+        <tr><td><strong>Hook-up</strong></td><td><strong>In line.</strong> Break the circuit at one spot and let the meter fill the gap.</td><td><strong>Across.</strong> One lead on the wire touching each end of the resistor. Nothing gets unplugged.</td></tr>
+        <tr><td><strong>It reads</strong></td><td>the current in <strong>that wire</strong></td><td>the voltage <strong>between its two leads</strong></td></tr>
+        <tr><td><strong>Dial</strong></td><td>10A</td><td>DCV 20</td></tr>
+        <tr><td><strong>Red lead</strong></td><td>10ADC jack</td><td>VΩmA jack</td></tr>
+      </table>
+      <p class="hint">Black lead always in COM. Power <strong>off</strong> while you change any wires, then on to read, then off again.</p>
+      <div class="notes-box" style="margin-bottom:0"><strong>In the lab:</strong> measure the current <strong>through</strong> your resistor and the voltage <strong>across</strong> it. That's one data point. Change the power supply's voltage and measure again, until you have enough points to <strong>graph</strong>. Then make your <strong>mathematical model</strong> and use its <strong>slope</strong> to find the resistance. You can break connections to fit the ammeter in, as long as you put the circuit back the way you found it.</div>
+    </div>
+  </section>
+
+  <!-- 2 Series -->
+  <section class="step" data-title="Try it: series" data-gate="ser">
+    <div class="card">
+      <h2>Try it: series</h2>
+      <p id="serPrompt"></p>
+      <svg id="serSvg" viewBox="0 0 640 240" role="img" aria-label="Series circuit: 12 volt battery, R1, R2 and R3 in one loop"></svg>
+      <div class="feedback" id="serFb"></div>
+      <button class="ghost" id="serNext" style="width:100%;margin-top:10px;display:none">Next measurement →</button>
+    </div>
+  </section>
+
+  <!-- 3 Parallel -->
+  <section class="step" data-title="Try it: parallel" data-gate="par">
+    <div class="card">
+      <h2>Try it: parallel</h2>
+      <p id="parPrompt"></p>
+      <svg id="parSvg" viewBox="0 0 640 250" role="img" aria-label="Parallel circuit: 6 volt battery with R1, R2 and R3 on separate branches"></svg>
+      <div class="feedback" id="parFb"></div>
+      <button class="ghost" id="parNext" style="width:100%;margin-top:10px;display:none">Next measurement →</button>
+    </div>
+  </section>
+
+  <!-- 4 Worked example -->
+  <section class="step" data-title="Worked example">
+    <div class="card">
+      <h2>Worked example: the scary one</h2>
+      <p>Eight resistors, branches inside branches. Goal: the <strong>current through R₃</strong> and the <strong>voltage across R₄</strong>.</p>
+      <svg id="wxSvg" viewBox="0 0 640 315" role="img" aria-label="Complex circuit with eight resistors"></svg>
+      <div id="wx">
+        <div class="reveal step-line"><strong>1. Find your resistor.</strong> Ignore everything else for now. R₃ is circled.</div>
+        <div class="reveal step-line"><strong>2. Trace its path.</strong> Follow the wire out of each end of R₃ until you hit a <strong>junction dot</strong> (where wires split). The green stretch is R₃'s path. R₂ is on it too, because nothing branches off between them.</div>
+        <div class="reveal step-line"><strong>3. Ammeter:</strong> break the circuit <strong>anywhere on the green stretch</strong> and put the ammeter in the gap. Here it's just below R₃, but between R₂ and R₃ would work just as well.</div>
+        <div class="reveal step-line"><strong>4. Voltmeter:</strong> one lead on the wire touching each end of R₄. Any <span style="color:var(--good);font-weight:800">green</span> dot and any <span style="color:#2563eb;font-weight:800">blue</span> dot works, since each color is one continuous wire. (So this also reads the voltage across the whole R₂–R₃ branch and the whole right-hand branch: they all connect to the same two wires.)</div>
+      </div>
+      <button class="ghost reveal-btn" data-reveal="wx">Tap to show the next step</button>
+    </div>
+  </section>
+
+  <!-- 5 Your turn -->
+  <section class="step" data-title="Your turn" data-gate="you">
+    <div class="card">
+      <h2>Your turn: same scary circuit</h2>
+      <p id="youPrompt"></p>
+      <svg id="youSvg" viewBox="0 0 640 315" role="img" aria-label="Complex circuit with eight resistors"></svg>
+      <div class="feedback" id="youFb"></div>
+      <button class="ghost" id="youNext" style="width:100%;margin-top:10px;display:none">Next measurement →</button>
+    </div>
+  </section>
+
+  <!-- 6 Check 1 -->
+  <section class="step" data-title="Check 1 of 2" data-q="q1">
+    <div class="card">
+      <h2>Check 1 of 2</h2>
+      <svg id="c1Svg" viewBox="0 0 640 270" role="img" aria-label="Circuit with R1 in the main line, R2 on one branch, and R3 and R4 in series on another branch; ammeter spots P, Q, S and T"></svg>
+      <p>Which ammeter spot reads the current through <strong>R₂</strong>?</p>
+      <div data-mc="q1" class="seg">
+        <button class="big-btn" data-opt="P">Spot P</button><button class="big-btn" data-opt="Q">Spot Q</button>
+        <button class="big-btn" data-opt="S">Spot S</button><button class="big-btn" data-opt="T">Spot T</button>
+      </div>
+      <div class="feedback" id="q1Fb"></div>
+    </div>
+  </section>
+
+  <!-- 7 Check 2 -->
+  <section class="step" data-title="Check 2 of 2" data-q="q2">
+    <div class="card">
+      <h2>Check 2 of 2</h2>
+      <svg id="c2Svg" viewBox="0 0 640 270" role="img" aria-label="Same circuit with dots a, b and c"></svg>
+      <p>Where do the voltmeter leads go to read the voltage across <strong>R₄</strong>?</p>
+      <div data-mc="q2">
+        <button class="big-btn" data-opt="ab">Dots a and b</button>
+        <button class="big-btn" data-opt="ca">Dots c and a</button>
+        <button class="big-btn" data-opt="cb">Dots c and b</button>
+      </div>
+      <div class="feedback" id="q2Fb"></div>
+    </div>
+  </section>
+
+  <!-- 8 Results -->
+  <section class="step" data-title="Results">
+    <div class="card results" id="resultsCard">
+      <div class="kicker">Your results</div>
+      <h2>Measuring Any Circuit</h2>
+      <div class="res-row"><span>Correct on first try</span><span class="score-big" id="rScore"></span></div>
+      <div id="rRows"></div>
+      <div class="res-row"><span>Meter placements</span><span class="badge" id="rPrac"></span></div>
+      <p style="margin:14px 0 0">Next: do the same thing with real equipment in <a href="meters-on-the-bench.html" style="color:var(--accent);font-weight:700">Meters on the Bench →</a></p>
+    </div>
+  </section>
+</div>
+
+<nav class="bottom">
+  <div class="inner">
+    <button class="ghost" id="backBtn">Back</button>
+    <button class="primary" id="nextBtn">Start</button>
+  </div>
+</nav>
+
+<script>
+// ---- Shared helpers for the Honors series/parallel lessons ----
+var NS = 'http://www.w3.org/2000/svg';
+function el(t, a, p, x) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); if (x !== undefined) e.textContent = x; if (p) p.appendChild(e); return e; }
+function wire(p, pts) { return el('polyline', { points: pts.map(function (q) { return q.join(','); }).join(' '), 'class': 'w' }, p); }
+// Battery on a vertical wire at x, centered at y. Long plate (+) on top.
+function battery(p, x, y, label, plus) {
+  el('rect', { x: x - 30, y: y - 16, width: 60, height: 32, 'class': 'card-bg' }, p);
+  el('line', { x1: x - 26, y1: y - 8, x2: x + 26, y2: y - 8, 'class': 'w', 'stroke-width': 4 }, p);
+  el('line', { x1: x - 14, y1: y + 8, x2: x + 14, y2: y + 8, 'class': 'w', 'stroke-width': 7 }, p);
+  if (plus !== false) el('text', { x: x + 32, y: y - 10, 'class': 'sm' }, p, '+');
+  if (label) el('text', { x: x - 38, y: y + 7, 'class': 'lbl', 'text-anchor': 'end' }, p, label);
+}
+// Resistor zigzag centered at (x,y); horiz true = along a horizontal wire.
+function resistor(p, x, y, horiz, label, labelSide) {
+  var n = 6, L = 60, A = 11, pts = [];
+  for (var i = 0; i <= n; i++) { var t = -L / 2 + i * L / n, o = (i === 0 || i === n) ? 0 : (i % 2 ? -A : A); pts.push(horiz ? [x + t, y + o] : [x + o, y + t]); }
+  el('rect', horiz ? { x: x - L / 2, y: y - A - 2, width: L, height: 2 * A + 4, 'class': 'card-bg' } : { x: x - A - 2, y: y - L / 2, width: 2 * A + 4, height: L, 'class': 'card-bg' }, p);
+  wire(p, pts);
+  if (label) {
+    if (horiz) el('text', { x: x, y: labelSide === 'below' ? y + 40 : y - 20, 'class': 'lbl', 'text-anchor': 'middle' }, p, label);
+    else el('text', { x: labelSide === 'left' ? x - 20 : x + 20, y: y + 7, 'class': 'lbl', 'text-anchor': labelSide === 'left' ? 'end' : 'start' }, p, label);
+  }
+}
+// Bulb (schematic: circle with a loop). glow 0..1
+function bulb(p, x, y, label, glow, labelSide) {
+  var g = el('g', {}, p);
+  var halo = el('circle', { cx: x, cy: y, r: 30, 'class': 'glow', opacity: (glow || 0) * 0.85 }, g);
+  el('circle', { cx: x, cy: y, r: 19, 'class': 'glass' }, g);
+  el('path', { d: 'M' + (x - 19) + ',' + y + ' L' + (x - 8) + ',' + y + ' C' + (x - 8) + ',' + (y - 14) + ' ' + (x + 8) + ',' + (y - 14) + ' ' + (x + 8) + ',' + y + ' L' + (x + 19) + ',' + y, 'class': 'thin' }, g);
+  if (label) el('text', { x: x, y: labelSide === 'below' ? y + 50 : y - 36, 'class': 'lbl', 'text-anchor': 'middle' }, g, label);
+  return halo;
+}
+function meter(p, x, y, letter) {
+  el('circle', { cx: x, cy: y, r: 20, 'class': 'glass' }, p);
+  el('text', { x: x, y: y + 7, 'class': 'lbl', 'text-anchor': 'middle' }, p, letter);
+}
+// Tap-to-reveal: <button class="ghost reveal-btn" data-reveal="boxId">; reveals the next hidden .reveal inside #boxId.
+document.querySelectorAll('[data-reveal]').forEach(function (b) {
+  var box = document.getElementById(b.getAttribute('data-reveal'));
+  b.addEventListener('click', function () {
+    var hidden = box.querySelectorAll('.reveal:not(.show)');
+    if (hidden.length) hidden[0].classList.add('show');
+    if (hidden.length <= 1) b.style.display = 'none';
+    if (window.PAGE && PAGE.upd) PAGE.upd();
+  });
+});
+function allShown(id) { return document.getElementById(id).querySelectorAll('.reveal:not(.show)').length === 0; }
+function reduceMotion() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+// Parallel circuit: battery on the left, branches between a top and bottom rail.
+// br: [{kind:'r'|'b', label:'R₁ = 4 Ω', glow:0..1}], returns {L,R,T,B,xs:[branch x], halos:[]}
+function parallelCircuit(svg, vlabel, br, opt) {
+  opt = opt || {}; var L = opt.L || 120, R = opt.R || 560, T = opt.T || 40, B = opt.B || 190, xs = [], halos = [];
+  var n = br.length, last = L + (R - L) * n / n;
+  for (var k = 0; k < n; k++) xs.push(L + (R - L) * (k + 1) / n - (R - L) / (2 * n) + 20);
+  wire(svg, [[xs[n - 1], T], [L, T], [L, B], [xs[n - 1], B]]);
+  battery(svg, L, (T + B) / 2, vlabel);
+  br.forEach(function (b, k) {
+    var x = xs[k], m = (T + B) / 2;
+    wire(svg, [[x, T], [x, B]]);
+    el('circle', { cx: x, cy: T, r: 4, fill: 'var(--ink)' }, svg); el('circle', { cx: x, cy: B, r: 4, fill: 'var(--ink)' }, svg);
+    if (b.kind === 'b') { el('rect', { x: x - 22, y: m - 22, width: 44, height: 44, 'class': 'card-bg' }, svg); halos.push(bulb(svg, x, m, '', b.glow || 0)); if (b.label) el('text', { x: x + 26, y: m + 7, 'class': 'lbl' }, svg, b.label); }
+    else resistor(svg, x, m, false, b.label, 'right');
+    if (b.off) { el('rect', { x: x - 24, y: m - 24, width: 48, height: 48, fill: 'var(--card)' }, svg); el('text', { x: x, y: m + 8, 'class': 'lbl', 'text-anchor': 'middle', fill: 'var(--bad)' }, svg, '✕'); }
+  });
+  return { L: L, R: R, T: T, B: B, xs: xs, halos: halos };
+}
+// Series circuit with a parallel pair on the top wire, a series resistor on the right, an ammeter on the bottom wire.
+function complexCircuit(svg, vlabel, labA, labB, lab3, amLabel) {
+  var L = 110, R = 540, T = 75, B = 215, x1 = 190, x2 = 400, yA = 35, yB = 115;
+  wire(svg, [[L, T], [x1, T]]); wire(svg, [[x1, yA], [x1, yB]]); wire(svg, [[x2, yA], [x2, yB]]);
+  wire(svg, [[x1, yA], [x2, yA]]); wire(svg, [[x1, yB], [x2, yB]]);
+  wire(svg, [[x2, T], [R, T], [R, B], [L, B], [L, T]]);
+  [[x1, T], [x2, T]].forEach(function (p) { el('circle', { cx: p[0], cy: p[1], r: 4, fill: 'var(--ink)' }, svg); });
+  battery(svg, L, (T + B) / 2, vlabel);
+  resistor(svg, (x1 + x2) / 2, yA, true, ''); el('text', { x: (x1 + x2) / 2 + 40, y: yA - 8, 'class': 'lbl' }, svg, labA);
+  resistor(svg, (x1 + x2) / 2, yB, true, ''); el('text', { x: (x1 + x2) / 2 + 40, y: yB + 28, 'class': 'lbl' }, svg, labB);
+  resistor(svg, R, (T + B) / 2, false, lab3, 'right');
+  el('rect', { x: 300, y: B - 24, width: 50, height: 48, 'class': 'card-bg' }, svg); meter(svg, 325, B, 'A');
+  if (amLabel) el('text', { x: 325, y: B + 44, 'class': 'lbl acc', 'text-anchor': 'middle' }, svg, amLabel);
+}
+
+var CIRCUITS = {"SER": {"pts": {"a": [100, 70], "b": [180, 70], "c": [260, 70], "d": [340, 70], "e": [420, 70], "g": [540, 70], "g2": [540, 100], "g3": [540, 180], "h": [540, 210], "i": [320, 210], "f": [100, 210]}, "edges": [["f", "a", "batt", "12 V"], ["a", "b", "w"], ["b", "c", "r", "R₁"], ["c", "d", "w"], ["d", "e", "r", "R₂"], ["e", "g", "w"], ["g", "g2", "w"], ["g2", "g3", "r", "R₃"], ["g3", "h", "w"], ["h", "i", "w"], ["i", "f", "w"]], "h": 240}, "PAR": {"pts": {"a": [100, 60], "b": [220, 60], "c": [360, 60], "d": [500, 60], "f": [100, 220], "g": [220, 220], "h": [360, 220], "i": [500, 220], "b1": [220, 100], "b2": [220, 180], "c1": [360, 100], "c2": [360, 180], "d1": [500, 100], "d2": [500, 180]}, "edges": [["f", "a", "batt", "6 V"], ["a", "b", "w"], ["b", "c", "w"], ["c", "d", "w"], ["f", "g", "w"], ["g", "h", "w"], ["h", "i", "w"], ["b", "b1", "w"], ["b1", "b2", "r", "R₁"], ["b2", "g", "w"], ["c", "c1", "w"], ["c1", "c2", "r", "R₂"], ["c2", "h", "w"], ["d", "d1", "w"], ["d1", "d2", "r", "R₃"], ["d2", "i", "w"]], "h": 250}, "BIG": {"pts": {"A": [60, 40], "B": [110, 40], "C": [190, 40], "D": [260, 40], "E": [380, 40], "F": [500, 40], "Ab": [60, 290], "Bb": [110, 290], "Cb": [190, 290], "Db": [260, 290], "Eb": [380, 290], "Fb": [500, 290], "D1": [260, 70], "D2": [260, 130], "D3": [260, 170], "D4": [260, 230], "E1": [380, 125], "E2": [380, 205], "K": [500, 70], "K1": [500, 85], "K2": [500, 145], "M": [500, 160], "M1": [500, 190], "M2": [500, 250], "Q": [580, 70], "Q1": [580, 85], "Q2": [580, 145], "Qm": [580, 160]}, "edges": [["Ab", "A", "batt", ""], ["A", "B", "w"], ["B", "C", "r", "R₁"], ["C", "D", "w"], ["D", "E", "w"], ["E", "F", "w"], ["Ab", "Bb", "w"], ["Bb", "Cb", "r", "R₇"], ["Cb", "Db", "w"], ["Db", "Eb", "w"], ["Eb", "Fb", "w"], ["D", "D1", "w"], ["D1", "D2", "r", "R₂"], ["D2", "D3", "w"], ["D3", "D4", "r", "R₃"], ["D4", "Db", "w"], ["E", "E1", "w"], ["E1", "E2", "r", "R₄"], ["E2", "Eb", "w"], ["F", "K", "w"], ["K", "K1", "w"], ["K1", "K2", "r", "R₅"], ["K2", "M", "w"], ["K", "Q", "w"], ["Q", "Q1", "w"], ["Q1", "Q2", "r", "R₆"], ["Q2", "Qm", "w"], ["Qm", "M", "w"], ["M", "M1", "w"], ["M1", "M2", "r", "R₈"], ["M2", "Fb", "w"]], "h": 315}, "CHK": {"pts": {"A": [90, 60], "B": [140, 60], "C": [220, 60], "D": [330, 60], "E": [480, 60], "Ab": [90, 240], "Db": [330, 240], "Eb": [480, 240], "D1": [330, 110], "D2": [330, 190], "E1": [480, 75], "E2": [480, 135], "E3": [480, 177], "E4": [480, 237]}, "edges": [["Ab", "A", "batt", ""], ["A", "B", "w"], ["B", "C", "r", "R₁"], ["C", "D", "w"], ["D", "E", "w"], ["Ab", "Db", "w"], ["Db", "Eb", "w"], ["D", "D1", "w"], ["D1", "D2", "r", "R₂"], ["D2", "Db", "w"], ["E", "E1", "w"], ["E1", "E2", "r", "R₃"], ["E2", "E3", "w"], ["E3", "E4", "r", "R₄"], ["E4", "Eb", "w"]], "h": 270}};
+// ---- Circuit model: wires, resistors, battery; which wires share a path; which points share a wire ----
+function analyze(C) {
+  var deg = {}, parent = {};
+  Object.keys(C.pts).forEach(function (p) { deg[p] = 0; parent[p] = p; });
+  function find(x) { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; }
+  C.edges.forEach(function (e) { deg[e[0]]++; deg[e[1]]++; if (e[2] === 'w') parent[find(e[0])] = find(e[1]); });
+  // chain = components passed through from this edge until reaching junctions (degree >= 3)
+  function chain(i) {
+    var seen = {}, comps = {}, stack = [i];
+    while (stack.length) {
+      var k = stack.pop(); if (seen[k]) continue; seen[k] = 1;
+      var e = C.edges[k]; if (e[2] !== 'w') comps[e[2] === 'batt' ? 'batt' : e[3]] = 1;
+      [e[0], e[1]].forEach(function (p) {
+        if (deg[p] >= 3) return;
+        C.edges.forEach(function (f, j) { if (!seen[j] && (f[0] === p || f[1] === p)) stack.push(j); });
+      });
+    }
+    return comps;
+  }
+  C.chains = C.edges.map(function (e, i) { return chain(i); });
+  C.node = function (p) { return find(p); };
+  C.deg = deg;
+  C.res = {}; C.edges.forEach(function (e) { if (e[2] === 'r') C.res[e[3]] = e; });
+}
+Object.keys(CIRCUITS).forEach(function (k) { analyze(CIRCUITS[k]); });
+function mid(C, e) { var a = C.pts[e[0]], b = C.pts[e[1]]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
+function compList(ch) { return Object.keys(ch).filter(function (c) { return c !== 'batt'; }).sort().join(' and '); }
+
+// ---- Drawing ----
+function drawCircuit(svg, C, opt) {
+  opt = opt || {};
+  var under = el('g', {}, svg), base = el('g', {}, svg), over = el('g', {}, svg);
+  C.edges.forEach(function (e) {
+    var a = C.pts[e[0]], b = C.pts[e[1]], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], horiz = a[1] === b[1];
+    wire(base, [a, b]);
+    if (e[2] === 'r') resistor(base, m[0], m[1], horiz, opt.noLabels ? '' : e[3], horiz ? 'above' : 'right');
+    if (e[2] === 'batt') battery(base, m[0], m[1], e[3] || '');
+  });
+  Object.keys(C.pts).forEach(function (p) { if (C.deg[p] >= 3) el('circle', { cx: C.pts[p][0], cy: C.pts[p][1], r: 5, fill: 'var(--ink)' }, base); });
+  return { under: under, base: base, over: over };
+}
+function hiEdge(g, C, i, color, w) { var e = C.edges[i]; return el('line', { x1: C.pts[e[0]][0], y1: C.pts[e[0]][1], x2: C.pts[e[1]][0], y2: C.pts[e[1]][1], stroke: color, 'stroke-width': w || 16, 'stroke-linecap': 'round', opacity: 0.35 }, g); }
+function ammeterAt(g, C, i, bad) {
+  var m = mid(C, C.edges[i]);
+  el('circle', { cx: m[0], cy: m[1], r: 22, fill: 'var(--card)', stroke: bad ? 'var(--bad)' : 'var(--accent)', 'stroke-width': 3 }, g);
+  el('text', { x: m[0], y: m[1] + 7, 'class': 'lbl', 'text-anchor': 'middle', fill: bad ? 'var(--bad)' : 'var(--accent)' }, g, 'A');
+}
+function voltmeterAt(g, C, p1, p2, bad) {
+  var a = C.pts[p1], b = C.pts[p2], col = bad ? 'var(--bad)' : 'var(--accent)';
+  var vx = (a[0] + b[0]) / 2 + ((a[0] === b[0]) ? -46 : 0), vy = (a[1] + b[1]) / 2 + ((a[1] === b[1]) ? -40 : 0);
+  el('polyline', { points: [a, [vx, vy], b].map(function (q) { return q.join(','); }).join(' '), fill: 'none', stroke: col, 'stroke-width': 2.5, 'stroke-dasharray': '7 5' }, g);
+  el('circle', { cx: vx, cy: vy, r: 20, fill: 'var(--card)', stroke: col, 'stroke-width': 3 }, g);
+  el('text', { x: vx, y: vy + 7, 'class': 'lbl', 'text-anchor': 'middle', fill: col }, g, 'V');
+}
+
+// ---- Interactive "place the meter" boxes ----
+// tasks: [{t:'I'|'V', r:'R₂', read:'1.0 A', extra:'…'}]
+var PRACTICE = {}, pracFirst = {};
+function practice(id, key, tasks, done) {
+  var C = CIRCUITS[key], svg = document.getElementById(id + 'Svg'), L = drawCircuit(svg, C), meters = el('g', {}, svg);
+  var dotG = el('g', {}, svg);
+  var st = { k: 0, tries: 0, sel: [], done: false };
+  var prompt = document.getElementById(id + 'Prompt'), fbx = document.getElementById(id + 'Fb'), nextB = document.getElementById(id + 'Next');
+  function say(ok, html) { fbx.className = 'feedback show ' + (ok ? 'good' : 'bad'); fbx.innerHTML = html; }
+  function task() { return tasks[st.k]; }
+  function setPrompt() {
+    var t = task();
+    prompt.innerHTML = '<strong>Measurement ' + (st.k + 1) + ' of ' + tasks.length + ':</strong> ' + (t.t === 'I' ? 'the <strong>current through ' + t.r + '</strong>. Tap the wire where you would break the circuit and put in the <strong>ammeter</strong>.' : 'the <strong>voltage across ' + t.r + '</strong>. Tap the <strong>two dots</strong> where the voltmeter leads go.');
+    dotG.style.display = t.t === 'V' ? '' : 'none';
+  }
+  function correctEdges(r) { return C.edges.map(function (e, i) { return i; }).filter(function (i) { return C.edges[i][2] === 'w' && C.chains[i][r]; }); }
+  function pair(r) { var e = C.res[r]; return [C.node(e[0]), C.node(e[1])]; }
+  function showAnswer(t, final) {
+    if (t.t === 'I') correctEdges(t.r).forEach(function (i) { hiEdge(L.under, C, i, 'var(--good)'); });
+    else { var pr = pair(t.r); Object.keys(C.pts).forEach(function (p) { var k = pr.indexOf(C.node(p)); if (k >= 0 && C.edges.some(function (e) { return e[2] === 'w' && (e[0] === p || e[1] === p); })) el('circle', { cx: C.pts[p][0], cy: C.pts[p][1], r: 13, fill: 'none', stroke: k ? '#2563eb' : 'var(--good)', 'stroke-width': 4 }, L.under); }); }
+  }
+  function finish(ok) {
+    var t = task(); if (pracFirst[id + st.k] === undefined) pracFirst[id + st.k] = ok && st.tries === 1;
+    showAnswer(t);
+    if (st.k < tasks.length - 1) { nextB.style.display = ''; } else { st.done = true; if (done) done(); }
+    PAGE.upd && PAGE.upd();
+  }
+  function tapEdge(i) {
+    var t = task(); if (t.t !== 'I' || st.fin) return;
+    while (meters.firstChild) meters.removeChild(meters.firstChild);
+    st.tries++; var ch = C.chains[i], ok = !!ch[t.r];
+    ammeterAt(meters, C, i, !ok);
+    if (ok) { st.fin = true; say(true, '<strong>Yes!</strong> That wire is on ' + t.r + '\'s path, so all of ' + t.r + '\'s current flows through the ammeter. It reads <strong>' + t.read + '</strong>. ' + (t.extra || '') + ' <em>Every green wire would work too.</em>'); finish(true); return; }
+    var msg = ch.batt ? 'That wire is on the <strong>main line</strong>, next to the battery, so it carries the <strong>total</strong> current, not just ' + t.r + '\'s.' : 'That wire carries the current through <strong>' + compList(ch) + '</strong>, not ' + t.r + '. Follow ' + t.r + '\'s wire from one end until it hits a junction dot.';
+    if (st.tries >= 3) { st.fin = true; say(false, msg + ' <strong>Here are the right spots</strong> (green): any wire on ' + t.r + '\'s own path.'); finish(false); }
+    else say(false, msg + ' Try again.');
+  }
+  function tapDot(p) {
+    var t = task(); if (t.t !== 'V' || st.fin) return;
+    if (st.sel.length === 2) { st.sel = []; while (meters.firstChild) meters.removeChild(meters.firstChild); }
+    st.sel.push(p); el('circle', { cx: C.pts[p][0], cy: C.pts[p][1], r: 11, fill: 'var(--accent)' }, meters);
+    if (st.sel.length < 2) { fbx.className = 'feedback show good'; fbx.innerHTML = 'Lead 1 is on. Now tap where the other lead goes.'; return; }
+    st.tries++; var n1 = C.node(st.sel[0]), n2 = C.node(st.sel[1]), pr = pair(t.r);
+    var ok = (n1 === pr[0] && n2 === pr[1]) || (n1 === pr[1] && n2 === pr[0]);
+    voltmeterAt(meters, C, st.sel[0], st.sel[1], !ok);
+    if (ok) { st.fin = true; say(true, '<strong>Yes!</strong> One lead on the wire touching each end of ' + t.r + '. It reads <strong>' + t.read + '</strong>. ' + (t.extra || '') + ' <em>Any green circle plus any blue circle would work too: each color is one continuous wire.</em>'); finish(true); return; }
+    var msg = n1 === n2 ? 'Both leads are on the <strong>same wire</strong> (no resistor between them), so the meter would read 0 V.' : (pr.indexOf(n1) >= 0 || pr.indexOf(n2) >= 0 ? 'One lead is right. The other lead has extra resistors between it and ' + t.r + '.' : 'Neither lead is on a wire touching ' + t.r + '.');
+    msg += ' Each lead goes on a wire that touches one end of ' + t.r + '.';
+    if (st.tries >= 3) { st.fin = true; say(false, msg + ' <strong>Here are the right spots:</strong> one lead on any green circle, the other on any blue circle.'); finish(false); }
+    else say(false, msg + ' Tap two new dots.');
+  }
+  // tap handling: pick the nearest wire (ammeter) or dot (voltmeter) to the tap
+  var DOTS = Object.keys(C.pts).filter(function (p) { return C.edges.some(function (e) { return e[2] === 'w' && (e[0] === p || e[1] === p); }); });
+  DOTS.forEach(function (p) { el('circle', { cx: C.pts[p][0], cy: C.pts[p][1], r: 8, fill: 'var(--card)', stroke: 'var(--accent)', 'stroke-width': 3 }, dotG); });
+  function segDist(q, a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], t = ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy); t = Math.max(0, Math.min(1, t)); var x = a[0] + t * dx - q[0], y = a[1] + t * dy - q[1]; return Math.sqrt(x * x + y * y); }
+  svg.style.cursor = 'pointer';
+  svg.addEventListener('click', function (ev) {
+    var pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; var q = pt.matrixTransform(svg.getScreenCTM().inverse()); q = [q.x, q.y];
+    if (task().t === 'I') {
+      var best = -1, bd = 1e9; C.edges.forEach(function (e, i) { if (e[2] !== 'w') return; var d = segDist(q, C.pts[e[0]], C.pts[e[1]]); if (d < bd) { bd = d; best = i; } });
+      if (best >= 0 && bd < 32) tapEdge(best);
+    } else {
+      var bp = null, bdd = 1e9; DOTS.forEach(function (p) { var d = Math.hypot(C.pts[p][0] - q[0], C.pts[p][1] - q[1]); if (d < bdd) { bdd = d; bp = p; } });
+      if (bp && bdd < 34) tapDot(bp);
+    }
+  });
+  nextB.addEventListener('click', function () { st.k++; st.tries = 0; st.sel = []; st.fin = false; nextB.style.display = 'none'; while (meters.firstChild) meters.removeChild(meters.firstChild); while (L.under.firstChild) L.under.removeChild(L.under.firstChild); fbx.className = 'feedback'; setPrompt(); });
+  setPrompt();
+  PRACTICE[id] = { st: st, solveAll: function () { tasks.forEach(function (t) { showAnswer(t); }); dotG.style.display = 'none';
+    prompt.innerHTML = tasks.map(function (t, k) { return '<strong>Measurement ' + (k + 1) + ':</strong> ' + (t.t === 'I' ? 'current through ' + t.r + ' (ammeter anywhere on the green wires; reads ' + t.read + ')' : 'voltage across ' + t.r + ' (one lead on a green circle, one on a blue circle; reads ' + t.read + ')'); }).join('<br>'); } };
+}
+practice('ser', 'SER', [{ t: 'I', r: 'R₂', read: '1.0 A', extra: 'In series there\'s only one path, so <strong>any</strong> wire works.' }, { t: 'V', r: 'R₂', read: '6.0 V', extra: 'In a lab, this voltage and current make <strong>one data point</strong>. Change the power supply and measure both again for the next point on your graph.' }]);
+practice('par', 'PAR', [{ t: 'I', r: 'R₃', read: '2.0 A', extra: 'Notice the stretch of top wire just before R₃ counts: it only feeds R₃.' }, { t: 'V', r: 'R₁', read: '6.0 V', extra: 'In parallel every branch touches the same two rails, so these dots work for R₂ and R₃ too.' }]);
+practice('you', 'BIG', [{ t: 'I', r: 'R₅', read: '0.25 A' }, { t: 'V', r: 'R₅', read: '2.0 V', extra: 'R₅ and R₆ share both wires, so this is R₆\'s voltage too. (R₈ is <em>not</em> between your leads.)' }]);
+
+// ---- Worked example (static, revealed step by step) ----
+var WX = CIRCUITS.BIG, wxL = drawCircuit(document.getElementById('wxSvg'), WX), wxShown = 0;
+function wxTo(n) {
+  var g = wxL.under, o = wxL.over;
+  if (wxShown < 1 && n >= 1) { var e = WX.res['R₃'], m = mid(WX, e); el('circle', { cx: m[0], cy: m[1], r: 34, fill: 'none', stroke: 'var(--note)', 'stroke-width': 4 }, o); }
+  if (wxShown < 2 && n >= 2) WX.edges.forEach(function (e, i) { if (WX.chains[i]['R₃']) hiEdge(g, WX, i, 'var(--good)', 18); });
+  if (wxShown < 3 && n >= 3) { var i3 = WX.edges.findIndex(function (e) { return e[0] === 'D4' && e[1] === 'Db'; }); ammeterAt(o, WX, i3, false); }
+  if (wxShown < 4 && n >= 4) { var pr = [WX.node('E1'), WX.node('E2')];
+    Object.keys(WX.pts).forEach(function (p) { var k = pr.indexOf(WX.node(p)); if (k >= 0) el('circle', { cx: WX.pts[p][0], cy: WX.pts[p][1], r: 9, fill: k ? '#2563eb' : 'var(--good)' }, o); });
+    voltmeterAt(o, WX, 'E1', 'E2', false); }
+  wxShown = Math.max(wxShown, n);
+}
+document.querySelector('[data-reveal="wx"]').addEventListener('click', function () { wxTo(document.querySelectorAll('#wx .reveal.show').length); });
+
+// ---- Check pictures ----
+(function () {
+  var C = CIRCUITS.CHK, L = drawCircuit(document.getElementById('c1Svg'), C);
+  [['C', 'D', 'P'], ['D2', 'Db', 'Q'], ['E2', 'E3', 'S'], ['Ab', 'Db', 'T']].forEach(function (s) {
+    var i = C.edges.findIndex(function (e) { return e[0] === s[0] && e[1] === s[1]; }), m = mid(C, C.edges[i]);
+    el('circle', { cx: m[0], cy: m[1], r: 17, fill: 'var(--card)', stroke: 'var(--accent)', 'stroke-width': 3 }, L.over);
+    el('text', { x: m[0], y: m[1] + 6, 'class': 'lbl acc', 'text-anchor': 'middle' }, L.over, s[2]);
+  });
+  var L2 = drawCircuit(document.getElementById('c2Svg'), C);
+  [['E3', 'a', 26, 6], ['Eb', 'b', 26, 22], ['E', 'c', 26, -8]].forEach(function (s) {
+    var p = C.pts[s[0]]; el('circle', { cx: p[0], cy: p[1], r: 9, fill: 'var(--accent)' }, L2.over);
+    el('text', { x: p[0] + s[2], y: p[1] + s[3], 'class': 'lbl acc' }, L2.over, s[1]);
+  });
+})();
+
+window.PAGE = {
+  lesson: 'measuring-circuits',
+  gates: { ser: function () { return PRACTICE.ser.st.done; }, par: function () { return PRACTICE.par.st.done; }, you: function () { return PRACTICE.you.st.done; } },
+  Q: {
+    q1: { mc: true, label: '1. Ammeter spot', ans: 'Q',
+      good: '<strong>Yes!</strong> Spot Q is on R₂\'s own branch, so only R₂\'s current flows through it.',
+      bad: { P: 'Spot P is on the main line before the split, so it reads the <strong>total</strong> current (R₂\'s plus the R₃–R₄ branch).', S: 'Spot S is between R₃ and R₄, so it reads the current in the <strong>R₃–R₄ branch</strong>.', T: 'Spot T is on the main line back to the battery, so it reads the <strong>total</strong> current.' } },
+    q2: { mc: true, label: '2. Voltmeter leads', ans: 'ab',
+      good: '<strong>Right.</strong> Dot a touches the top of R₄ and dot b is on the wire from the bottom of R₄ (it doesn\'t matter that it\'s around the corner). Only R₄ is between them.',
+      bad: { ca: 'Dots c and a have <strong>R₃</strong> between them, so that reads R₃\'s voltage.', cb: 'Dots c and b have <strong>both R₃ and R₄</strong> between them, so that reads the whole branch.' } }
+  },
+  extraResults: function () {
+    var keys = Object.keys(pracFirst), n = keys.filter(function (k) { return pracFirst[k]; }).length;
+    document.getElementById('rPrac').textContent = n + '/6 on the first try';
+  },
+  sample: function () { ['ser0', 'ser1', 'par0', 'par1', 'you0', 'you1'].forEach(function (k, i) { pracFirst[k] = i !== 3; }); },
+  teacherExtra: function (note) {
+    document.querySelectorAll('.reveal').forEach(function (r) { r.classList.add('show'); }); wxTo(4);
+    Object.keys(PRACTICE).forEach(function (k) { PRACTICE[k].solveAll(); PRACTICE[k].st.done = true; });
+    note(document.getElementById('youFb'), 'Students tap a wire for the ammeter and two dots for the voltmeter, with 3 tries each; feedback names what their spot would actually measure (total current, another branch, 0 V on the same wire, extra resistors). The green highlights show every correct spot.');
+  }
+};
+
+</script>
+<script>
+// Shared engine for in-class pages. Expects window.PAGE = {lesson, Q, gates, extraResults(), teacherExtra(note,list), sample()}
+(function () {
+  var P = window.PAGE, Q = P.Q, LESSON = P.lesson;
+  var root = document.documentElement, themeBtn = document.getElementById('themeBtn');
+  var modes = ['auto', 'light', 'dark'], mode = 'auto';
+  try { mode = localStorage.getItem('lp-theme') || 'auto'; } catch (e) {}
+  function applyTheme() { if (mode === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', mode); themeBtn.textContent = 'Theme: ' + mode.charAt(0).toUpperCase() + mode.slice(1); }
+  themeBtn.addEventListener('click', function () { mode = modes[(modes.indexOf(mode) + 1) % 3]; try { localStorage.setItem('lp-theme', mode); } catch (e) {} applyTheme(); });
+  applyTheme();
+
+  var steps = Array.prototype.slice.call(document.querySelectorAll('section.step'));
+  var cur = 0, nextBtn = document.getElementById('nextBtn'), backBtn = document.getElementById('backBtn');
+  var st = {}; Object.keys(Q).forEach(function (k) { st[k] = { first: null, done: false, right: false, tries: 0 }; });
+  P.st = st;
+  function canAdvance() {
+    if (cur === 0) return true;
+    var s = steps[cur], q = s.getAttribute('data-q'), g = s.getAttribute('data-gate');
+    if (g && P.gates && P.gates[g]) return P.gates[g]();
+    return q ? st[q].done : true;
+  }
+  function upd() { nextBtn.disabled = !canAdvance(); }
+  P.upd = upd;
+  function render() {
+    steps.forEach(function (s, i) { s.classList.toggle('active', i === cur); });
+    document.getElementById('bar').style.width = (cur / (steps.length - 1) * 100) + '%';
+    document.getElementById('stepCount').textContent = 'Part ' + (cur + 1) + ' of ' + steps.length + ' · ' + steps[cur].getAttribute('data-title');
+    backBtn.style.visibility = cur === 0 ? 'hidden' : 'visible';
+    nextBtn.style.display = cur === steps.length - 1 ? 'none' : '';
+    nextBtn.textContent = cur === 0 ? 'Start' : (cur === steps.length - 2 ? 'See my results' : 'Next');
+    upd(); if (cur === steps.length - 1) buildResults(); window.scrollTo(0, 0);
+  }
+  nextBtn.addEventListener('click', function () { if (canAdvance() && cur < steps.length - 1) { cur++; render(); } });
+  backBtn.addEventListener('click', function () { if (cur > 0) { cur--; render(); } });
+  function fb(id, ok, html) { var e = document.getElementById(id); e.className = 'feedback show ' + (ok ? 'good' : 'bad'); e.innerHTML = html; }
+  function more(q) { return st[q].done && !st[q].right ? '<br>Write down the right method, then tap Next.' : ''; }
+  function record(q, ok) { var s = st[q]; s.tries++; if (s.first === null) s.first = ok; if (ok) { s.right = true; s.done = true; } if (!ok && s.tries >= 3) s.done = true; upd(); }
+  document.querySelectorAll('[data-sign]').forEach(function (b) { b.addEventListener('click', function () { b.textContent = b.textContent === '+' ? '−' : '+'; }); });
+  document.querySelectorAll('[data-check]').forEach(function (b) {
+    var q = b.getAttribute('data-check'), c = Q[q];
+    b.addEventListener('click', function () {
+      if (st[q].right) return;
+      var raw = document.getElementById(q + 'Input').value.replace(/[^0-9.\-]/g, '');
+      if (raw === '' || isNaN(parseFloat(raw))) { fb(q + 'Fb', false, 'Type a number first.'); return; }
+      var v = parseFloat(raw), sb = document.querySelector('[data-sign="' + q + '"]');
+      if (sb && sb.textContent === '−') v = -Math.abs(v);
+      if (!c.signed) v = Math.abs(v);
+      var ok = Math.abs(v - c.answer) <= c.tol; record(q, ok);
+      if (ok) { fb(q + 'Fb', true, c.good); return; }
+      var msg = c.wrong;
+      if (c.signed && Math.abs(-v - c.answer) <= c.tol) msg = c.signWrong;
+      (c.special || []).forEach(function (sp) { if (Math.abs(v - sp.v) <= Math.max(c.tol, Math.abs(sp.v) * 0.02)) msg = sp.msg; });
+      fb(q + 'Fb', false, msg + more(q));
+    });
+  });
+  document.querySelectorAll('[data-mc]').forEach(function (g) {
+    var q = g.getAttribute('data-mc'), c = Q[q];
+    g.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (st[q].right) return; var o = b.getAttribute('data-opt'), ok = o === c.ans;
+        g.querySelectorAll('button').forEach(function (x) { x.classList.remove('wrong'); }); b.classList.add(ok ? 'right' : 'wrong');
+        record(q, ok); fb(q + 'Fb', ok, ok ? c.good : '<strong>Not quite.</strong> ' + c.bad[o] + more(q));
+      });
+    });
+  });
+  function buildResults() {
+    
+    var keys = Object.keys(Q), score = keys.filter(function (q) { return st[q].first === true; }).length;
+    document.getElementById('rScore').textContent = score + '/' + keys.length;
+    document.getElementById('rRows').innerHTML = keys.map(function (q) { var s = st[q], t = s.first === true ? ['✓ first try', 'g'] : (s.right ? ['✓ after ' + s.tries, 'y'] : ['✗ review', 'r']); return '<div class="res-row" style="padding:6px 0"><span>' + Q[q].label + '</span><span class="badge ' + t[1] + '">' + t[0] + '</span></div>'; }).join('');
+    if (P.extraResults) P.extraResults();
+  }
+  P.buildResults = buildResults;
+  render();
+
+  if (/[?&]teacher\b/.test(location.search)) {
+    document.body.classList.add('teacher');
+    var meta = document.createElement('meta'); meta.name = 'robots'; meta.content = 'noindex'; document.head.appendChild(meta);
+    document.title = 'Teacher view · ' + document.title;
+    steps.forEach(function (s, i) { var l = document.createElement('div'); l.className = 'part-label'; l.textContent = 'Part ' + (i + 1) + ' of ' + steps.length + ' · ' + s.getAttribute('data-title'); s.insertBefore(l, s.firstChild); });
+    function note(a, h) { var n = document.createElement('div'); n.className = 'teacher-note'; n.innerHTML = h; a.parentNode.insertBefore(n, a.nextSibling); }
+    function list(i) { return '<ul>' + i.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; }
+    function plain(h) { return h.replace(/<sub>/g, '_').replace(/<[^>]+>/g, ''); }
+    Object.keys(Q).forEach(function (q) {
+      var c = Q[q];
+      if (c.mc) { var g = document.querySelector('[data-mc="' + q + '"]'); g.querySelector('[data-opt="' + c.ans + '"]').classList.add('right'); fb(q + 'Fb', true, c.good);
+        note(document.getElementById(q + 'Fb'), '<strong>Feedback for wrong choices:</strong>' + list(Object.keys(c.bad).map(function (o) { return '"' + g.querySelector('[data-opt="' + o + '"]').textContent + '": ' + plain(c.bad[o]); }))); }
+      else { document.getElementById(q + 'Input').value = Math.abs(c.answer); if (c.answer < 0) { var sb = document.querySelector('[data-sign="' + q + '"]'); if (sb) sb.textContent = '−'; } fb(q + 'Fb', true, c.good);
+        var items = (c.special || []).map(function (sp) { return sp.v + ': ' + plain(sp.msg); }); if (c.signed) items.unshift('Right size, wrong sign: ' + plain(c.signWrong));
+        note(document.getElementById(q + 'Fb'), '<strong>Feedback for wrong answers</strong> (accepts ±' + c.tol + (c.signed ? '; sign checked' : '; signs ignored') + '):' + list(items.concat(['Anything else: ' + plain(c.wrong)]))); }
+    });
+    if (P.teacherExtra) P.teacherExtra(note, list);
+    Object.keys(Q).forEach(function (q, i) { st[q] = (i % 4 === 3) ? { first: false, done: true, right: true, tries: 2 } : { first: true, done: true, right: true, tries: 1 }; });
+    if (P.sample) P.sample();
+    buildResults(); window.scrollTo(0, 0);
+  }
+})();
+
+</script>
+</body>
+</html>
