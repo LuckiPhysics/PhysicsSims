@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ladybug Turntable · Lab 5.01</title>
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --ink: #172033; --muted: #5a6478; --line: #d9deea;
+    --accent: #2563eb; --accent-ink: #ffffff; --accent-soft: #e6eefe;
+    --good: #15803d; --good-soft: #e4f6ea; --bad: #b42318; --bad-soft: #fde8e6;
+    --note: #b45309; --note-soft: #fff4e0; --cartA: #2563eb; --cartB: #dc2626; --track: #9aa3b5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f172a; --card: #1e293b; --ink: #e8edf6; --muted: #9aa6bc; --line: #334155;
+      --accent: #60a5fa; --accent-ink: #0b1220; --accent-soft: #1e3a5f;
+      --good: #4ade80; --good-soft: #14321f; --bad: #f87171; --bad-soft: #3b1717;
+      --note: #fbbf24; --note-soft: #3a2a0c; --cartA: #60a5fa; --cartB: #f87171; --track: #64748b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f172a; --card: #1e293b; --ink: #e8edf6; --muted: #9aa6bc; --line: #334155;
+    --accent: #60a5fa; --accent-ink: #0b1220; --accent-soft: #1e3a5f;
+    --good: #4ade80; --good-soft: #14321f; --bad: #f87171; --bad-soft: #3b1717;
+    --note: #fbbf24; --note-soft: #3a2a0c; --cartA: #60a5fa; --cartB: #f87171; --track: #64748b;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 19px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: pointer; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .kicker { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .theme-btn { min-height: 48px; min-width: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 15px; }
+  .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0 4px; }
+  .progress > div { height: 100%; background: var(--accent); width: 0; transition: width .25s; }
+  .stepcount { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; margin-bottom: 16px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 24px; line-height: 1.25; margin: 0 0 12px; }
+  p { margin: 0 0 14px; }
+  .muted { color: var(--muted); }
+  .notes-tag { display: inline-block; font-size: 14px; font-weight: 700; color: var(--note); background: var(--note-soft); border-radius: 8px; padding: 4px 10px; margin-bottom: 10px; }
+  .notes-box { border-left: 5px solid var(--note); background: var(--note-soft); border-radius: 10px; padding: 12px 14px; margin: 14px 0; }
+  .eq { font-size: 34px; font-weight: 800; text-align: center; margin: 10px 0 6px; letter-spacing: .02em; }
+  .big-btn { display: block; width: 100%; min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 12px 16px; text-align: left; margin: 10px 0; font-size: 19px; }
+  .big-btn.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .big-btn.right { border-color: var(--good); background: var(--good-soft); }
+  .big-btn.wrong { border-color: var(--bad); background: var(--bad-soft); }
+  .primary { min-height: 56px; border-radius: 14px; border: none; background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 0 22px; font-size: 19px; }
+  .primary:disabled { opacity: .4; }
+  .ghost { min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 20px; font-weight: 600; }
+  .feedback { border-radius: 12px; padding: 12px 14px; margin-top: 12px; display: none; }
+  .feedback.show { display: block; }
+  .feedback.good { background: var(--good-soft); border: 1px solid var(--good); }
+  .feedback.bad { background: var(--bad-soft); border: 1px solid var(--bad); }
+  .reveal { display: none; }
+  .reveal.show { display: block; animation: fade .25s; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .step-line { border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 12px; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { fill: var(--ink); font-family: inherit; }
+  .slider-row { margin: 16px 0; }
+  .slider-row label { display: flex; justify-content: space-between; font-weight: 600; }
+  input[type=range] { width: 100%; height: 44px; -webkit-appearance: none; appearance: none; background: transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height: 8px; background: var(--line); border-radius: 99px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); margin-top: -14px; border: 3px solid var(--card); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  input[type=range]::-moz-range-track { height: 8px; background: var(--line); border-radius: 99px; }
+  input[type=range]::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); border: 3px solid var(--card); }
+  .readout { text-align: center; font-size: 24px; font-weight: 800; margin-top: 6px; }
+  .num-row { display: flex; gap: 10px; align-items: stretch; margin: 12px 0; }
+  .sign-btn { min-width: 64px; min-height: 60px; border-radius: 14px; border: 2px solid var(--accent); background: var(--accent-soft); font-size: 28px; font-weight: 800; }
+  .num-input { flex: 1; min-height: 60px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 14px; font-size: 24px; min-width: 0; }
+  .units { align-self: center; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .text-input { width: 100%; min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 12px 14px; font-size: 20px; }
+  textarea.text-input { min-height: 90px; resize: vertical; }
+  table.wx { width: 100%; border-collapse: collapse; font-size: 17px; margin: 8px 0; }
+  table.wx th, table.wx td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; }
+  nav.bottom {
+    position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  nav.bottom .inner { max-width: 720px; margin: 0 auto; display: flex; gap: 12px; }
+  nav.bottom .ghost { flex: 0 0 auto; }
+  nav.bottom .primary { flex: 1; }
+  .hint { font-size: 16px; color: var(--muted); margin-top: 8px; }
+  /* Results card */
+  .results { border: 3px solid var(--accent); }
+  .results h2 { margin-bottom: 4px; }
+  .res-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .res-row:last-child { border-bottom: none; }
+  .badge { font-weight: 700; white-space: nowrap; }
+  .badge.g { color: var(--good); } .badge.y { color: var(--note); } .badge.r { color: var(--bad); }
+  .score-big { font-size: 44px; font-weight: 800; color: var(--accent); line-height: 1; }
+  .check-row { display: flex; gap: 12px; align-items: center; min-height: 56px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 14px; margin: 10px 0; background: var(--card); width: 100%; text-align: left; }
+  .check-row .box { width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--accent); flex: 0 0 auto; display: grid; place-items: center; font-weight: 800; }
+  .check-row.on .box { background: var(--accent); color: var(--accent-ink); }
+  .shot-tip { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-size: 17px; }
+  section.step { display: none; }
+  section.step.active { display: block; }
+  .back-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: none; font-weight: 600; font-size: 16px; }
+  /* Teacher view (?teacher): every part at once, answers shown */
+  .teacher-banner { display: none; background: var(--note-soft); border: 2px solid var(--note); border-radius: 14px; padding: 14px 16px; margin: 8px 0 16px; font-size: 17px; }
+  .teacher-banner a { color: var(--accent); font-weight: 700; }
+  .part-label { display: none; font-size: 14px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 26px 0 8px; }
+  .teacher-note { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 16px; }
+  .teacher-note ul { margin: 6px 0 0; padding-left: 20px; }
+  body.teacher { padding-bottom: 32px; }
+  body.teacher section.step { display: block; }
+  body.teacher .teacher-banner, body.teacher .part-label { display: block; }
+  body.teacher nav.bottom, body.teacher .progress, body.teacher .stepcount, body.teacher #dirReveal, body.teacher #wxNext { display: none !important; }
+  /* ---- School theme: maroon & gold accents (sample C) ---- */
+  :root, :root[data-theme="light"] { --accent: #7a1f2e; --accent-soft: #f6e9eb; --accent-ink: #ffffff; --gold: #e8bf55; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --accent: #c05467; --accent-soft: #3b1a21; --accent-ink: #ffffff; }
+  }
+  :root[data-theme="dark"] { --accent: #c05467; --accent-soft: #3b1a21; --accent-ink: #ffffff; }
+  .card { border-top: 5px solid var(--gold); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .back-link, :root:not([data-theme="light"]) .score-big, :root:not([data-theme="light"]) .teacher-banner a { color: #e6a3ae; } }
+  :root[data-theme="dark"] .back-link, :root[data-theme="dark"] .score-big, :root[data-theme="dark"] .teacher-banner a { color: #e6a3ae; }
+  /* Lab 5.01: Ladybug turntable */
+  :root { --th: #15803d; --om: #2563eb; --al: #dc2626; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --th: #4ade80; --om: #60a5fa; --al: #f87171; } }
+  :root[data-theme="dark"] { --th: #4ade80; --om: #60a5fa; --al: #f87171; }
+  body { padding-bottom: calc(24px + env(safe-area-inset-bottom)); font-size: 18px; }
+  .wrap { max-width: 1120px; }
+  .card { padding: 14px 16px; }
+  h1 { font-size: 24px; margin: 0; } h2 { font-size: 20px; }
+  .lab { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); gap: 14px; align-items: start; }
+  @media (max-width: 700px) { .lab { grid-template-columns: 1fr; } }
+  .ctl { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
+  .ctl .nm { font-weight: 600; font-size: 16px; line-height: 1.25; }
+  .stp { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+  .stp button { width: 50px; height: 50px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); font-size: 26px; font-weight: 700; padding: 0; }
+  .stp button:disabled { opacity: .35; }
+  .stp output { width: 62px; text-align: center; font-weight: 800; font-size: 20px; }
+  .seg { display: flex; gap: 6px; } .seg button, .tog { min-height: 50px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); font-weight: 700; font-size: 16px; padding: 0 12px; }
+  .seg button.on, .tog.on { border-color: var(--accent); background: var(--accent-soft); }
+  .run { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 10px; } .run .ghost { min-height: 56px; padding: 0 8px; }
+  .togs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .togs .tog { flex: 1 1 auto; }
+  .now { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 6px; font-weight: 800; font-size: 17px; margin: 0 0 6px; font-variant-numeric: tabular-nums; }
+  .now small { display: block; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .c-th { color: var(--th); } .c-om { color: var(--om); } .c-al { color: var(--al); }
+  #graphs { touch-action: pan-y; cursor: ew-resize; -webkit-user-select: none; user-select: none; }
+  #scrub { display: block; margin: 0 0 0 calc(11.92% - 18px); width: calc(85.77% + 36px); }
+  .halo { paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
+  .vec { font-size: 15px; margin: 6px 0 0; min-height: 46px; } .vec b.v { color: var(--th); } .vec b.a { color: var(--note); }
+  table.map { width: 100%; border-collapse: collapse; font-size: 16px; } table.map th, table.map td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); padding: 8px 8px 8px 0; }
+  .teach { display: none; } body.tv .teach { display: block; }
+  footer.ver { text-align: center; font-size: 11px; color: var(--muted); margin: 18px 0 0; }
+</style>
+<script src="../../look/dark.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back-link" href="index.html">← Unit 5: Torque and Rotational Dynamics</a>
+  <header class="top"><h1>Ladybug Turntable <span class="muted" style="font-size:17px;font-weight:600">· Lab 5.01</span></h1>
+    <button class="theme-btn" id="themeBtn" aria-label="Switch light or dark mode">Theme: Auto</button></header>
+
+  <div class="lab">
+    <div class="card">
+      <svg id="tbl" viewBox="0 0 400 330" role="img" aria-label="A ladybug riding on a turntable, seen from above">
+        <circle cx="200" cy="165" r="150" fill="var(--accent-soft)" stroke="var(--track)" stroke-width="4"/>
+        <g stroke="var(--line)" stroke-width="1.5" fill="none"><circle cx="200" cy="165" r="37.5"/><circle cx="200" cy="165" r="75"/><circle cx="200" cy="165" r="112.5"/></g>
+        <line x1="200" y1="165" x2="350" y2="165" stroke="var(--track)" stroke-width="2" stroke-dasharray="6 6"/>
+        <text x="396" y="170" text-anchor="end" font-size="15" style="fill:var(--muted)">θ = 0</text>
+        <g id="spin"><line x1="200" y1="165" x2="350" y2="165" stroke="var(--om)" stroke-width="4"/>
+          <g id="bug"><ellipse rx="11" ry="15" fill="#d62828" stroke="#1b1b1b" stroke-width="1.5"/><circle cy="-15" r="6.5" fill="#1b1b1b"/><line y1="-12" y2="14" stroke="#1b1b1b" stroke-width="1.6"/><g fill="#1b1b1b"><circle cx="-5.5" cy="-4" r="2.4"/><circle cx="5.5" cy="-4" r="2.4"/><circle cx="-5" cy="5" r="2.4"/><circle cx="5" cy="5" r="2.4"/></g></g></g>
+        <circle cx="200" cy="165" r="7" fill="var(--ink)"/>
+        <g id="vecs"></g>
+        <text x="8" y="22" font-size="15" style="fill:var(--muted)">↺ is +</text>
+      </svg>
+      <div class="vec" id="vecOut"></div>
+      <div class="ctl"><span class="nm c-al">Angular acceleration α <span class="muted">(rad/s²)</span></span><span class="stp" data-k="al"><button aria-label="Lower alpha">−</button><output></output><button aria-label="Raise alpha">+</button></span></div>
+      <div class="ctl"><span class="nm c-om">Starting ω₀ <span class="muted">(rad/s)</span></span><span class="stp" data-k="w0"><button aria-label="Lower starting omega">−</button><output></output><button aria-label="Raise starting omega">+</button></span></div>
+      <div class="ctl"><span class="nm">Ladybug's distance from center <span class="muted">(m)</span></span><span class="stp" data-k="r"><button aria-label="Move ladybug in">−</button><output></output><button aria-label="Move ladybug out">+</button></span></div>
+      <div class="ctl"><span class="nm">Run for</span><span class="seg" id="segT"><button data-v="10">10 s</button><button data-v="20">20 s</button></span></div>
+      <div class="ctl"><span class="nm">Sim speed</span><span class="seg" id="segS"><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="4">4×</button></span></div>
+      <div class="run"><button class="primary" id="go">Go!</button><button class="ghost" id="reset">Reset all</button></div>
+    </div>
+
+    <div class="card">
+      <div class="now"><span><small>time</small><span id="nT"></span></span><span class="c-th"><small>angle θ</small><span id="nTh"></span></span><span class="c-om"><small>velocity ω</small><span id="nOm"></span></span><span class="c-al"><small>acceleration α</small><span id="nAl"></span></span></div>
+      <svg id="graphs" viewBox="0 0 520 640" role="img" aria-label="Graphs of angle, angular velocity, and angular acceleration against time"></svg>
+      <input type="range" id="scrub" min="0" max="10" step="0.05" value="0" aria-label="Move the time line">
+      <p class="hint" style="margin:0">After a run, drag the slider (or the graphs) to move the time line and read values off the graphs.</p>
+      <div class="togs"><button class="tog" id="tVec">Show v and a arrows</button><button class="tog" id="tArea">Shade areas</button><button class="tog on" id="tKeep">Keep earlier runs</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Using this with your binder (pages 171–177)</h2>
+    <table class="map">
+      <tr><th>In the binder</th><th>Do this here</th></tr>
+      <tr><td>Procedure 1–3: open the site, pick graphs, reset</td><td>Already set up. Tap <strong>Reset all</strong> to start fresh.</td></tr>
+      <tr><td>Procedure 4–6: α = 0.2, 0.4, 0.6 rad/s²</td><td>Set ω₀ = 0, set α, tap <strong>Go!</strong> Earlier runs stay as gray dashed lines so you can compare.</td></tr>
+      <tr><td>Procedure 7: zoom in or out</td><td>Not needed. The graphs size themselves. Check the numbers on the axes.</td></tr>
+      <tr><td>Analysis Part 2: slopes and areas</td><td>Use the slider to read points. <strong>Shade areas</strong> shows which area to find. You do the calculating.</td></tr>
+      <tr><td>Vector Analysis: 2 s and 8 s</td><td>Run α = 0.4, tap <strong>Show v and a arrows</strong>, then move the slider to each time.</td></tr>
+      <tr><td>Ladybug Part 2: 20 seconds</td><td>Set <strong>Run for</strong> to 20 s before you start.</td></tr>
+    </table>
+  </div>
+
+  <div class="card teach">
+    <span class="notes-tag">Teacher view</span>
+    <h2>Values at the time line</h2>
+    <p id="tLive" style="font-weight:600"></p>
+    <h2>Expected results</h2>
+    <table class="map">
+      <tr><th>Run (ω₀ = 0, 10 s)</th><th>ω at 10 s = area of α–t</th><th>θ at 10 s = area of ω–t</th></tr>
+      <tr><td>α = 0.2</td><td>2.0 rad/s</td><td>10 rad</td></tr><tr><td>α = 0.4</td><td>4.0 rad/s</td><td>20 rad</td></tr><tr><td>α = 0.6</td><td>6.0 rad/s</td><td>30 rad</td></tr>
+    </table>
+    <p style="margin-top:12px"><strong>Vectors</strong> (α = 0.4, r = 1.0 m): v = 0.80 and 3.2 m/s at 2 s and 8 s. Total a = 0.75 and 10.2 m/s². The tangential part (rα = 0.40 m/s²) stays the same. The inward part (rω²) grows from 0.64 to 10.2 m/s², so the arrow gets longer and points more nearly at the center.</p>
+    <p><strong>Part 2</strong> (ω₀ = 5, α = −0.4): slows, stops at 12.5 s after turning 31.25 rad, then reverses. At 20 s, ω = −3.0 rad/s and θ = 20 rad.</p>
+  </div>
+  <footer class="ver">Ladybug Turntable · Version 1.1 · Updated Dec 29, 2026</footer>
+</div>
+<script>
+(function () {
+  function $(i) { return document.getElementById(i); }
+  function all(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  var root = document.documentElement, tb = $('themeBtn'), modes = ['auto', 'light', 'dark'], mode = 'auto';
+  try { mode = localStorage.getItem('lp-theme') || 'auto'; } catch (e) {}
+  function theme() { if (mode === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', mode); tb.textContent = 'Theme: ' + mode.charAt(0).toUpperCase() + mode.slice(1); }
+  tb.addEventListener('click', function () { mode = modes[(modes.indexOf(mode) + 1) % 3]; try { localStorage.setItem('lp-theme', mode); } catch (e) {} theme(); }); theme();
+  if (/[?&]teacher\b/.test(location.search)) { document.body.classList.add('tv'); document.title = 'Teacher view · ' + document.title; }
+
+  // ---------- State ----------
+  var DEF = { al: 0.2, w0: 0, r: 1 }, LIM = { al: [-1, 1, 0.1, 1], w0: [-6, 6, 0.5, 1], r: [0.5, 2, 0.5, 1] };
+  var P = { al: 0.2, w0: 0, r: 1 }, T = 10, speed = 1, t = 0, tMax = 0, running = false, last = 0, old = [], show = { v: false, area: false, keep: true };
+  function th(p, t) { return p.w0 * t + 0.5 * p.al * t * t; }
+  function om(p, t) { return p.w0 + p.al * t; }
+  function f(x, d) { var s = Math.abs(x).toFixed(d); return (x < 0 && parseFloat(s) !== 0 ? '−' : '') + s; }
+
+  // ---------- Graphs ----------
+  var L = 62, R = 508, H = 168, GAP = 212, TOP = 24;
+  var G = [{ k: 'th', nm: 'θ (rad)', fn: th }, { k: 'om', nm: 'ω (rad/s)', fn: om }, { k: 'al', nm: 'α (rad/s²)', fn: function (p) { return p.al; } }];
+  function X(t) { return L + t / T * (R - L); }
+  function nice(lo, hi) { // axis limits that always include zero
+    var span = (hi - lo) || 1, raw = span / 4, m = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), q = raw / m;
+    var st = (q <= 1.0001 ? 1 : q <= 2.0001 ? 2 : q <= 5.0001 ? 5 : 10) * m;
+    return { lo: Math.floor(lo / st + 1e-9) * st, hi: Math.ceil(hi / st - 1e-9) * st, st: st };
+  }
+  function extremes(g, p, end) { var a = [0, g.fn(p, 0), g.fn(p, end)]; if (g.k === 'th' && p.al) { var tv = -p.w0 / p.al; if (tv > 0 && tv < end) a.push(th(p, tv)); } return a; }
+  function path(g, p, a, b) { var s = '', n = 80; for (var i = 0; i <= n; i++) { var q = a + (b - a) * i / n; s += (i ? 'L' : 'M') + X(q).toFixed(1) + ' ' + g.Y(g.fn(p, q)).toFixed(1); } return s; }
+  function build() { // redraw axes and full curves; the clip rectangle reveals the current run as time passes
+    var s = '<defs><clipPath id="cp"><rect id="cpr" x="' + (L - 4) + '" y="0" width="0" height="640"/></clipPath></defs>';
+    G.forEach(function (g, i) {
+      var top = TOP + i * GAP, v = extremes(g, P, T); old.forEach(function (o) { v = v.concat(extremes(g, o.p, Math.min(o.end, T))); });
+      var n = nice(Math.min.apply(0, v), Math.max.apply(0, v)); if (n.hi === n.lo) n.hi = n.lo + n.st;
+      g.Y = function (y) { return top + H - (y - n.lo) / (n.hi - n.lo) * H; };
+      var c = 'var(--' + g.k + ')', dec = n.st < 0.1 ? 2 : n.st < 1 ? 1 : 0;
+      for (var y = n.lo; y <= n.hi + n.st / 9; y += n.st) s += '<line x1="' + L + '" x2="' + R + '" y1="' + g.Y(y) + '" y2="' + g.Y(y) + '" stroke="var(--line)" stroke-width="1.2"/><text x="' + (L - 7) + '" y="' + (g.Y(y) + 5) + '" text-anchor="end" font-size="15">' + f(y, dec) + '</text>';
+      for (var q = 0; q <= T; q += T / 10) s += '<line y1="' + top + '" y2="' + (top + H) + '" x1="' + X(q) + '" x2="' + X(q) + '" stroke="var(--line)" stroke-width="1.2"/><text x="' + X(q) + '" y="' + (top + H + 17) + '" text-anchor="middle" font-size="14">' + q + '</text>';
+      s += '<text x="' + L + '" y="' + (top - 8) + '" font-size="17" font-weight="800" style="fill:' + c + '">' + g.nm + '</text><text x="' + R + '" y="' + (top - 8) + '" font-size="14" text-anchor="end" style="fill:var(--muted)">vs. time (s)</text>';
+      s += '<line x1="' + L + '" x2="' + L + '" y1="' + top + '" y2="' + (top + H) + '" stroke="var(--ink)" stroke-width="2"/><line x1="' + L + '" x2="' + R + '" y1="' + g.Y(0) + '" y2="' + g.Y(0) + '" stroke="var(--ink)" stroke-width="2"/>';
+      old.forEach(function (o, j) { var e = Math.min(o.end, T), up = g.Y(g.fn(o.p, e)); s += '<path d="' + path(g, o.p, 0, e) + '" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-dasharray="8 5"/><text x="' + (X(e) - 6) + '" y="' + (up < top + 24 ? up + 20 : up - 7) + '" text-anchor="end" font-size="14" font-weight="700" class="halo" style="fill:var(--muted)">α = ' + f(o.p.al, 1) + (o.p.w0 ? ', ω₀ = ' + f(o.p.w0, 1) : '') + '</text>'; });
+      s += '<path class="ar" id="ar' + i + '" fill="' + c + '" opacity=".22"/><path clip-path="url(#cp)" d="' + path(g, P, 0, T) + '" fill="none" stroke="' + c + '" stroke-width="4" stroke-linejoin="round"/><circle id="dt' + i + '" r="6.5" fill="' + c + '" stroke="var(--card)" stroke-width="2"/>';
+    });
+    s += '<path id="cur" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="3 4"/>';
+    $('graphs').innerHTML = s; $('scrub').max = T; draw();
+  }
+
+  // ---------- Turntable ----------
+  function arrow(x, y, vx, vy, col, lab, max) {
+    var m = Math.sqrt(vx * vx + vy * vy); if (m < 2) return '';
+    var cap = m > max, k = cap ? max / m : 1, ux = vx / m, uy = vy / m, len = m * k, hd = Math.min(13, Math.max(8, len * 0.5)), ex = x + ux * len, ey = y + uy * len, bx = ex - ux * hd, by = ey - uy * hd;
+    return '<line x1="' + x + '" y1="' + y + '" x2="' + bx + '" y2="' + by + '" stroke="' + col + '" stroke-width="5"' + (cap ? ' stroke-dasharray="10 5"' : '') + '/><polygon fill="' + col + '" points="' + ex + ',' + ey + ' ' + (bx - uy * hd * .6) + ',' + (by + ux * hd * .6) + ' ' + (bx + uy * hd * .6) + ',' + (by - ux * hd * .6) + '"/><text x="' + (ex + ux * 13) + '" y="' + (ey + uy * 13 + 6) + '" text-anchor="middle" font-size="19" font-weight="800" style="fill:' + col + '">' + lab + '</text>';
+  }
+  function draw() {
+    var a = th(P, t), w = om(P, t), rp = P.r * 75;
+    $('spin').setAttribute('transform', 'rotate(' + (-(a * 180 / Math.PI) % 360).toFixed(2) + ' 200 165)');
+    $('bug').setAttribute('transform', 'translate(' + (200 + rp) + ' 165)' + ((w < 0 || (w === 0 && P.al < 0)) ? ' rotate(180)' : '') + (show.v ? ' scale(.45)' : ''));
+    $('nT').textContent = t.toFixed(2) + ' s'; $('nTh').textContent = f(a, 1) + ' rad'; $('nOm').textContent = f(w, 2) + ' rad/s'; $('nAl').textContent = f(P.al, 1) + ' rad/s²';
+    var x = X(t); $('cur').setAttribute('d', [0, 1, 2].map(function (i) { return 'M' + x + ' ' + (TOP + i * GAP) + 'V' + (TOP + i * GAP + H); }).join('')); $('cpr').setAttribute('width', tMax > 0 ? X(tMax) - L + 4 : 0);
+    G.forEach(function (g, i) {
+      $('dt' + i).setAttribute('cx', x); $('dt' + i).setAttribute('cy', g.Y(g.fn(P, t)));
+      $('ar' + i).setAttribute('d', show.area && i > 0 && t > 0 ? path(g, P, 0, t) + 'L' + x + ' ' + g.Y(0) + 'L' + L + ' ' + g.Y(0) + 'Z' : '');
+    });
+    var c = Math.cos(a), s = Math.sin(a), bx = 200 + rp * c, by = 165 - rp * s, v = P.r * w, at = P.r * P.al, ac = P.r * w * w, am = Math.sqrt(at * at + ac * ac);
+    if (show.v) { // same scales at every time, so arrow lengths can be compared
+      var KV = 38, KA = 20;
+      $('vecs').innerHTML = arrow(bx, by, -s * v * KV, -c * v * KV, 'var(--th)', 'v', 125) + arrow(bx, by, (-ac * c - at * s) * KA, (ac * s - at * c) * KA, 'var(--note)', 'a', 215);
+      $('vecOut').innerHTML = '<b class="v">v = ' + Math.abs(v).toFixed(2) + ' m/s</b> · <b class="a">a = ' + (am < 10 ? am.toFixed(2) : am.toFixed(1)) + ' m/s²</b>' + (Math.abs(v) * KV > 125 || am * KA > 215 ? '<br><span class="muted">A dashed arrow is too long to fit, so it is cut short.</span>' : '');
+    } else { $('vecs').innerHTML = ''; $('vecOut').innerHTML = '<span class="muted">Rings are 0.5 m apart. The turntable\'s radius is 2.0 m.</span>'; }
+    if (!running || Math.abs(+$('scrub').value - t) > 0.04) $('scrub').value = t;
+    $('scrub').disabled = running || tMax === 0;
+    $('go').textContent = running ? 'Pause' : (tMax === 0 ? 'Go!' : (tMax >= T ? 'Run again' : 'Continue'));
+    $('tLive').textContent = 't = ' + t.toFixed(2) + ' s · area of ω–t so far = ' + f(a, 2) + ' rad · area of α–t so far = ' + f(P.al * t, 2) + ' rad/s · slope of ω–t = ' + f(P.al, 1) + ' rad/s²';
+  }
+  function controls() {
+    all('.stp').forEach(function (s) { var k = s.getAttribute('data-k'), b = s.querySelectorAll('button'); s.querySelector('output').textContent = f(P[k], 1); b[0].disabled = P[k] <= LIM[k][0] + 1e-9; b[1].disabled = P[k] >= LIM[k][1] - 1e-9; });
+    all('#segT button').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-v') === T); });
+    all('#segS button').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-v') === speed); });
+  }
+  function archive() { // changing α, ω₀ or the run time starts a new run
+    if (show.keep && tMax > 1) { old = old.filter(function (o) { return o.p.al !== P.al || o.p.w0 !== P.w0; }); old.push({ p: { al: P.al, w0: P.w0 }, end: tMax }); if (old.length > 2) old.shift(); }
+    t = tMax = 0; running = false;
+  }
+  function dropSame() { old = old.filter(function (o) { return o.p.al !== P.al || o.p.w0 !== P.w0; }); }
+  all('.stp').forEach(function (s) {
+    var k = s.getAttribute('data-k'), b = s.querySelectorAll('button');
+    [-1, 1].forEach(function (d, i) { b[i].addEventListener('click', function () {
+      var l = LIM[k], n = Math.round(Math.max(l[0], Math.min(l[1], P[k] + d * l[2])) * 10) / 10; if (n === P[k]) return;
+      if (k !== 'r') archive(); P[k] = n; controls(); if (k === 'r') draw(); else build(); }); });
+  });
+  all('#segT button').forEach(function (b) { b.addEventListener('click', function () { var v = +b.getAttribute('data-v'); if (v === T) return; t = tMax = 0; running = false; T = v; controls(); build(); }); });
+  all('#segS button').forEach(function (b) { b.addEventListener('click', function () { speed = +b.getAttribute('data-v'); controls(); }); });
+  $('go').addEventListener('click', function () {
+    if (running) { running = false; draw(); return; }
+    if (tMax === 0 || tMax >= T) { t = tMax = 0; dropSame(); build(); } else t = tMax;
+    running = true; last = 0; draw(); requestAnimationFrame(tick);
+  });
+  $('reset').addEventListener('click', function () { running = false; t = tMax = 0; old = []; P = { al: DEF.al, w0: DEF.w0, r: DEF.r }; T = 10; speed = 1; controls(); build(); });
+  $('scrub').addEventListener('input', function () { if (running) return; t = Math.min(+this.value, tMax); draw(); });
+  function toggle(id, k, on, off) { $(id).addEventListener('click', function () { show[k] = !show[k]; this.classList.toggle('on', show[k]); if (on) this.textContent = show[k] ? on : off; if (k === 'keep' && !show.keep) { old = []; build(); } else draw(); }); }
+  toggle('tVec', 'v', 'Hide v and a arrows', 'Show v and a arrows'); toggle('tArea', 'area'); toggle('tKeep', 'keep');
+  // Drag directly on the graphs to move the time line
+  var gs = $('graphs'), drag = false;
+  function at(e) { var b = gs.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 520; t = Math.max(0, Math.min(tMax, (x - L) / (R - L) * T)); draw(); }
+  gs.addEventListener('pointerdown', function (e) { if (running || !tMax) return; drag = true; try { gs.setPointerCapture(e.pointerId); } catch (x) {} at(e); });
+  gs.addEventListener('pointermove', function (e) { if (drag) at(e); });
+  ['pointerup', 'pointercancel'].forEach(function (n) { gs.addEventListener(n, function () { drag = false; }); });
+  function tick(ms) {
+    if (!running) return;
+    var dt = last ? Math.min((ms - last) / 1000, 0.1) : 0; last = ms; t = Math.min(T, t + dt * speed); tMax = Math.max(tMax, t);
+    if (t >= T) running = false; draw(); if (running) requestAnimationFrame(tick);
+  }
+  controls(); build();
+})();
+</script>
+<script src="../../look/lesson.js" defer></script>
+</body>
+</html>

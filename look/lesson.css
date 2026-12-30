@@ -1,0 +1,69 @@
+/* New look for lesson and practice pages. lesson.js adds this file only when the student is using the new look.
+   It changes the frame around the content. Text inside drawings keeps its old font so labels don't move. */
+@import url(fonts.css);
+@import url(theme.css);
+:root:not([data-theme="dark"]){--bg:#fff;--ink:#1b1b1b;--muted:#5c5c5c;--line:#d9d6d1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171717;--card:#222;--ink:#ececec;--muted:#adadad;--line:#3b3b3b}}
+:root[data-theme="dark"]{--bg:#171717;--card:#222;--ink:#ececec;--muted:#adadad;--line:#3b3b3b}
+body{font-family:'STIX Two Text',Georgia,serif}
+svg text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.kicker,.part-label{text-transform:none;letter-spacing:0;font-weight:400;font-size:16px}
+h1{font-size:36px;font-weight:600}h2{font-size:27px;font-weight:600}
+.card{background:none;border:0;border-radius:0;padding:12px 0}
+.card.results,.results{border:2px solid var(--line);border-radius:6px;padding:20px;background:var(--card)}
+.notes-tag{border-radius:4px}
+.notes-box{border-left:0;border-radius:4px;padding:14px 16px}
+.big-btn,.primary,.ghost,.theme-btn,.sign-btn,.num-input,.text-input,.check-row,.feedback,.shot-tip,.teacher-note,.teacher-banner{border-radius:6px}
+.big-btn,.num-input,.text-input,.ghost,.check-row{border-width:1px}
+.big-btn.selected,.big-btn.right,.big-btn.wrong{box-shadow:inset 0 0 0 1px currentColor;}
+.big-btn.selected{box-shadow:inset 0 0 0 1px var(--accent)}.big-btn.right{box-shadow:inset 0 0 0 1px var(--good)}.big-btn.wrong{box-shadow:inset 0 0 0 1px var(--bad)}
+.look-steps{display:none}
+/* Slim header: back link, lesson name, part and switch on one line */
+.has-steps header.top{flex-wrap:wrap;justify-content:flex-start;gap:0 20px;margin:0}
+.has-steps header.top .look-switch{margin-left:auto}
+.has-steps .stepcount{margin:0;font-size:16px}
+.has-steps .progress{height:5px;margin:0 0 16px}
+/* Less space around things, so most parts fit on one screen */
+.has-steps .wrap{padding:4px 24px 8px}
+.has-steps .card{padding:0;margin-bottom:8px}
+.has-steps .card.results{padding:14px 20px}
+.has-steps .notes-tag{margin-bottom:6px}
+.has-steps h2{margin-bottom:8px}
+.has-steps p{margin-bottom:10px}
+.has-steps .big-btn,.has-steps .check-row{margin:8px 0;min-height:50px;padding-top:8px;padding-bottom:8px}
+.has-steps .slider-row{margin:6px 0}
+.has-steps .notes-box{margin:10px 0;padding:10px 14px}
+.has-steps .res-row{padding:6px 0}
+.has-steps nav.bottom{padding:8px 24px calc(8px + env(safe-area-inset-bottom))}
+.has-steps nav.bottom .primary,.has-steps nav.bottom .ghost{min-height:50px}
+body.has-steps{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+.has-steps footer.ver{margin:12px 0 4px!important}
+@media (min-width:1000px){
+ body.has-steps{font-size:18px}
+ .has-steps .wrap{max-width:1180px}.has-steps nav.bottom .inner{max-width:1132px}
+ .has-steps .big-btn{font-size:18px}
+ .has-steps section.step.active:not(.look-wide,.look-full){max-width:760px;margin:0 auto}
+ /* Answer choices that are drawings go two by two */
+ .has-steps section.step.active:not(.look-wide):has(.big-btn svg){max-width:none}
+ .has-steps section.step:not(.look-wide) div:has(>.big-btn svg){display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ .has-steps section.step:not(.look-wide) div:has(>.big-btn svg)>*{margin:0}
+ .look-cols .slider-row:has(>label+input[type=range]:last-child){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0 16px;align-items:center}
+ .look-cols .slider-row label{gap:10px}.look-cols .slider-row label>*{white-space:nowrap}
+ /* The Notes tag sits beside the heading */
+ .has-steps .card>.notes-tag{float:left;margin:4px 14px 0 0}
+ .has-steps .card>.notes-tag+h2+*{clear:both}
+ .look-cols{clear:both;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:44px;align-items:start}
+ .look-a>:first-child,.look-b>:first-child{margin-top:0}
+ .has-steps nav.bottom .inner{justify-content:flex-end}
+ .has-steps nav.bottom .primary{flex:0 1 calc(50% - 22px)}
+ .has-steps nav.bottom .ghost{margin-right:auto}
+}
+/* While measuring, leave room for what shows up later */
+.look-measure .feedback{display:block;min-height:84px}
+.look-measure .reveal{display:block;animation:none}
+@media (min-width:1500px){
+ body.has-steps .look-steps{display:block;position:fixed;left:0;top:0;bottom:0;width:250px;overflow:auto;border-right:1px solid var(--line);padding:20px 20px 100px 32px;margin:0;list-style:none;font-size:17px;line-height:1.35;color:var(--muted)}
+ .look-steps li{padding:8px 0}.look-steps li[aria-current]{color:var(--ink);font-weight:600}
+ body.has-steps .wrap{margin-left:max(250px,calc(50vw - 465px))}
+ body.has-steps nav.bottom{left:250px}
+}

@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mini-Lesson 1: Angular Motion</title>
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --ink: #172033; --muted: #5a6478; --line: #d9deea;
+    --accent: #2563eb; --accent-ink: #ffffff; --accent-soft: #e6eefe;
+    --good: #15803d; --good-soft: #e4f6ea; --bad: #b42318; --bad-soft: #fde8e6;
+    --note: #b45309; --note-soft: #fff4e0; --cartA: #2563eb; --cartB: #dc2626; --track: #9aa3b5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f172a; --card: #1e293b; --ink: #e8edf6; --muted: #9aa6bc; --line: #334155;
+      --accent: #60a5fa; --accent-ink: #0b1220; --accent-soft: #1e3a5f;
+      --good: #4ade80; --good-soft: #14321f; --bad: #f87171; --bad-soft: #3b1717;
+      --note: #fbbf24; --note-soft: #3a2a0c; --cartA: #60a5fa; --cartB: #f87171; --track: #64748b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f172a; --card: #1e293b; --ink: #e8edf6; --muted: #9aa6bc; --line: #334155;
+    --accent: #60a5fa; --accent-ink: #0b1220; --accent-soft: #1e3a5f;
+    --good: #4ade80; --good-soft: #14321f; --bad: #f87171; --bad-soft: #3b1717;
+    --note: #fbbf24; --note-soft: #3a2a0c; --cartA: #60a5fa; --cartB: #f87171; --track: #64748b;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 19px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: pointer; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .kicker { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .theme-btn { min-height: 48px; min-width: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 15px; }
+  .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0 4px; }
+  .progress > div { height: 100%; background: var(--accent); width: 0; transition: width .25s; }
+  .stepcount { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; margin-bottom: 16px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 24px; line-height: 1.25; margin: 0 0 12px; }
+  p { margin: 0 0 14px; }
+  .muted { color: var(--muted); }
+  .notes-tag { display: inline-block; font-size: 14px; font-weight: 700; color: var(--note); background: var(--note-soft); border-radius: 8px; padding: 4px 10px; margin-bottom: 10px; }
+  .notes-box { border-left: 5px solid var(--note); background: var(--note-soft); border-radius: 10px; padding: 12px 14px; margin: 14px 0; }
+  .eq { font-size: 34px; font-weight: 800; text-align: center; margin: 10px 0 6px; letter-spacing: .02em; }
+  .big-btn { display: block; width: 100%; min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 12px 16px; text-align: left; margin: 10px 0; font-size: 19px; }
+  .big-btn.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .big-btn.right { border-color: var(--good); background: var(--good-soft); }
+  .big-btn.wrong { border-color: var(--bad); background: var(--bad-soft); }
+  .primary { min-height: 56px; border-radius: 14px; border: none; background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 0 22px; font-size: 19px; }
+  .primary:disabled { opacity: .4; }
+  .ghost { min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 20px; font-weight: 600; }
+  .feedback { border-radius: 12px; padding: 12px 14px; margin-top: 12px; display: none; }
+  .feedback.show { display: block; }
+  .feedback.good { background: var(--good-soft); border: 1px solid var(--good); }
+  .feedback.bad { background: var(--bad-soft); border: 1px solid var(--bad); }
+  .reveal { display: none; }
+  .reveal.show { display: block; animation: fade .25s; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .step-line { border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 12px; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { fill: var(--ink); font-family: inherit; }
+  .slider-row { margin: 16px 0; }
+  .slider-row label { display: flex; justify-content: space-between; font-weight: 600; }
+  input[type=range] { width: 100%; height: 44px; -webkit-appearance: none; appearance: none; background: transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height: 8px; background: var(--line); border-radius: 99px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); margin-top: -14px; border: 3px solid var(--card); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  input[type=range]::-moz-range-track { height: 8px; background: var(--line); border-radius: 99px; }
+  input[type=range]::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); border: 3px solid var(--card); }
+  .readout { text-align: center; font-size: 24px; font-weight: 800; margin-top: 6px; }
+  .num-row { display: flex; gap: 10px; align-items: stretch; margin: 12px 0; }
+  .sign-btn { min-width: 64px; min-height: 60px; border-radius: 14px; border: 2px solid var(--accent); background: var(--accent-soft); font-size: 28px; font-weight: 800; }
+  .num-input { flex: 1; min-height: 60px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 14px; font-size: 24px; min-width: 0; }
+  .units { align-self: center; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .text-input { width: 100%; min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 12px 14px; font-size: 20px; }
+  textarea.text-input { min-height: 90px; resize: vertical; }
+  table.wx { width: 100%; border-collapse: collapse; font-size: 17px; margin: 8px 0; }
+  table.wx th, table.wx td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; }
+  nav.bottom {
+    position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  nav.bottom .inner { max-width: 720px; margin: 0 auto; display: flex; gap: 12px; }
+  nav.bottom .ghost { flex: 0 0 auto; }
+  nav.bottom .primary { flex: 1; }
+  .hint { font-size: 16px; color: var(--muted); margin-top: 8px; }
+  /* Results card */
+  .results { border: 3px solid var(--accent); }
+  .results h2 { margin-bottom: 4px; }
+  .res-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .res-row:last-child { border-bottom: none; }
+  .badge { font-weight: 700; white-space: nowrap; }
+  .badge.g { color: var(--good); } .badge.y { color: var(--note); } .badge.r { color: var(--bad); }
+  .score-big { font-size: 44px; font-weight: 800; color: var(--accent); line-height: 1; }
+  .check-row { display: flex; gap: 12px; align-items: center; min-height: 56px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 14px; margin: 10px 0; background: var(--card); width: 100%; text-align: left; }
+  .check-row .box { width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--accent); flex: 0 0 auto; display: grid; place-items: center; font-weight: 800; }
+  .check-row.on .box { background: var(--accent); color: var(--accent-ink); }
+  .shot-tip { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-size: 17px; }
+  section.step { display: none; }
+  section.step.active { display: block; }
+  .back-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: none; font-weight: 600; font-size: 16px; }
+  /* Teacher view (?teacher): every part at once, answers shown */
+  .teacher-banner { display: none; background: var(--note-soft); border: 2px solid var(--note); border-radius: 14px; padding: 14px 16px; margin: 8px 0 16px; font-size: 17px; }
+  .teacher-banner a { color: var(--accent); font-weight: 700; }
+  .part-label { display: none; font-size: 14px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 26px 0 8px; }
+  .teacher-note { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 16px; }
+  .teacher-note ul { margin: 6px 0 0; padding-left: 20px; }
+  body.teacher { padding-bottom: 32px; }
+  body.teacher section.step { display: block; }
+  body.teacher .teacher-banner, body.teacher .part-label { display: block; }
+  body.teacher nav.bottom, body.teacher .progress, body.teacher .stepcount, body.teacher #dirReveal, body.teacher #wxNext { display: none !important; }
+  /* ---- School theme: maroon & gold accents (sample C) ---- */
+  :root, :root[data-theme="light"] { --accent: #7a1f2e; --accent-soft: #f6e9eb; --accent-ink: #ffffff; --gold: #e8bf55; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --accent: #c05467; --accent-soft: #3b1a21; --accent-ink: #ffffff; }
+  }
+  :root[data-theme="dark"] { --accent: #c05467; --accent-soft: #3b1a21; --accent-ink: #ffffff; }
+  .card { border-top: 5px solid var(--gold); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .back-link, :root:not([data-theme="light"]) .score-big, :root:not([data-theme="light"]) .teacher-banner a { color: #e6a3ae; } }
+  :root[data-theme="dark"] .back-link, :root[data-theme="dark"] .score-big, :root[data-theme="dark"] .teacher-banner a { color: #e6a3ae; }
+  /* ML1: Angular Motion */
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+  .chip { flex: 1 1 auto; min-height: 52px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 14px; font-weight: 700; font-size: 17px; }
+  .chip.on { border-color: var(--accent); background: var(--accent-soft); }
+  .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; text-align: center; }
+  .trio div { border: 1px solid var(--line); border-radius: 12px; padding: 8px 4px; }
+  .trio b { display: block; font-size: 24px; line-height: 1.2; }
+  .trio span { font-size: 15px; color: var(--muted); }
+  .conv { font-size: 18px; text-align: center; border: 1px solid var(--line); border-radius: 12px; padding: 12px 8px; margin: 12px 0; line-height: 1.7; }
+  .conv s { text-decoration-color: var(--bad); text-decoration-thickness: 2px; }
+  .w { color: var(--cartA); font-weight: 800; } .al { color: var(--cartB); font-weight: 800; }
+  svg text.w { fill: var(--cartA); } svg text.al { fill: var(--cartB); }
+  .spins { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 8px 0; }
+  .spins figure { display: none; margin: 0 auto; width: 100%; max-width: 360px; text-align: center; }
+  .spins figure.on { display: block; }
+  .spins svg { display: block; width: 100%; height: auto; margin: 0; }
+  .spins figcaption b, .spins figcaption span { display: block; font-size: 17px; line-height: 1.35; }
+  .spins .cw { color: var(--cartA); font-weight: 800; }
+  .spins:not(.all) .cw, .spins:not(.all) b { display: none; }
+  .spins.all { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .spins.all figcaption b, .spins.all figcaption span { font-size: 16px; }
+  @media (max-width: 480px) { .chip { font-size: 15px; padding: 0 8px; } .spins.all { gap: 4px; } .spins.all figcaption b, .spins.all figcaption span { font-size: 14px; white-space: nowrap; } }
+  .tlabel { font-weight: 700; margin: 14px 0 0; }
+  footer.ver { text-align: center; font-size: 11px; color: var(--muted); margin: 24px 0 8px; }
+  .big-btn.peek { border-color: var(--note); border-style: dashed; }
+  .feedback.why { background: var(--card); border: 2px dashed var(--note); color: var(--ink); }
+  .why-h { display: block; font-size: 15px; font-weight: 800; color: var(--note); } .why-f { display: block; font-size: 15px; margin-top: 8px; opacity: .85; }
+  .hint-step { border-left: 5px solid var(--note); background: var(--card); border-radius: 0 12px 12px 0; box-shadow: inset 0 0 0 1px var(--line); padding: 12px 14px; margin-top: 10px; } .hint-step strong:first-child { color: var(--note); margin-right: 6px; }
+  .left { font-weight: 700; white-space: nowrap; }
+</style>
+<script src="../../look/dark.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back-link" href="index.html">← Unit 5: Torque and Rotational Dynamics</a>
+  <div class="teacher-banner">
+    <strong>Teacher view.</strong> Every part is shown at once, with correct answers highlighted and the feedback students get for each wrong answer.
+    Students use the <a href="ml1-angular-motion.html">regular lesson link</a>. · <a href="ml1-angular-motion-notes.pdf">Notes sheet (PDF)</a>
+  </div>
+  <header class="top">
+    <div class="kicker">AP Physics 1 · Unit 5 · Mini-Lesson 1</div>
+    <button class="theme-btn" id="themeBtn" aria-label="Switch light or dark mode">Theme: Auto</button>
+  </header>
+  <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+  <div class="stepcount" id="stepCount"></div>
+
+  <section class="step" data-title="Start">
+    <div class="card">
+      <h1>Angular Motion: θ, ω, and α</h1>
+      <p class="muted">About 12 minutes · Due before class Wednesday 1/6</p>
+      <p>You already know how to describe motion along a line: position, velocity, acceleration. Tonight you'll describe <strong>spinning</strong> with the same three ideas and three new symbols.</p>
+      <div class="notes-box">
+        <strong>Have your notes sheet out.</strong> When you see an orange <span class="notes-tag" style="margin:0">Notes · Box A</span> tag, fill in that box on your sheet. The diagrams are already drawn, so you only write the key ideas.
+      </div>
+      <label for="nameInput"><strong>Your first and last name</strong></label>
+      <input id="nameInput" class="text-input" type="text" autocomplete="name" autocapitalize="words" placeholder="First Last" style="margin-top:8px">
+      <p class="hint">Your name goes on the results card you'll screenshot at the end.</p>
+    </div>
+  </section>
+
+  <section class="step" data-title="Measuring angles in radians">
+    <div class="card">
+      <span class="notes-tag">Notes · Box A</span>
+      <h2>Measuring angles in radians</h2>
+      <p>A spinning object turns about an <strong>axis of rotation</strong>. Its <strong>angular position θ</strong> ("theta") is the angle it makes with a starting line.</p>
+      <p>We measure θ in <strong>radians</strong>. One radian is the angle where the arc along the rim is <strong>as long as the radius</strong>.</p>
+      <svg viewBox="0 0 640 328" role="img" aria-label="A wheel with a spoke that turns as you drag the slider">
+        <circle cx="320" cy="150" r="112" fill="none" stroke="var(--track)" stroke-width="4"/>
+        <line x1="320" y1="150" x2="450" y2="150" stroke="var(--track)" stroke-width="3" stroke-dasharray="7 6"/>
+        <text x="460" y="156" font-size="17" style="fill:var(--muted)">θ = 0</text>
+        <path id="aArc" d="" fill="none" stroke="var(--note)" stroke-width="10"/>
+        <g id="aTicks"></g>
+        <line id="aSpoke" x1="320" y1="150" x2="432" y2="150" stroke="var(--cartA)" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="320" cy="150" r="8" fill="var(--ink)"/>
+        <text x="320" y="320" text-anchor="middle" font-size="17" style="fill:var(--muted)" id="aNote">Each mark on the rim is one more radius of arc.</text>
+      </svg>
+      <div class="slider-row">
+        <label for="aSlider"><span>Drag to turn the wheel</span></label>
+        <input type="range" id="aSlider" min="0" max="720" step="1" value="0">
+      </div>
+      <div class="trio">
+        <div><b id="aRad">0</b><span>radians</span></div>
+        <div><b id="aDeg">0°</b><span>degrees</span></div>
+        <div><b id="aRev">0</b><span>turns (rev)</span></div>
+      </div>
+      <div class="chips">
+        <button class="chip" data-ang="1">1 radian</button>
+        <button class="chip" data-ang="1.5707963">Quarter turn</button>
+        <button class="chip" data-ang="6.2831853">One full turn</button>
+      </div>
+      <p><strong>How many radians are in one full turn?</strong> Use the wheel, then tap your answer.</p>
+      <button class="big-btn" data-hook="1">1</button>
+      <button class="big-btn" data-hook="pi">About 3.14 (π)</button>
+      <button class="big-btn" data-hook="2pi">About 6.28 (2π)</button>
+      <button class="big-btn" data-hook="360">360</button>
+      <div class="feedback" id="hookFb"></div>
+      <div class="reveal" id="hookMore">
+        <div class="notes-box"><strong>Box A:</strong> <strong>1 revolution = 360° = 2π rad.</strong> On a rigid object, every point turns through the same angle in the same time.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Angular displacement">
+    <div class="card">
+      <span class="notes-tag">Notes · Box B</span>
+      <h2>Angular displacement: Δθ</h2>
+      <div class="eq">Δθ = θ − θ₀</div>
+      <p>It works like displacement on a line: <strong>final minus initial</strong>, with a sign for direction. We'll call <strong>counterclockwise (CCW) positive</strong> and <strong>clockwise (CW) negative</strong>.</p>
+      <p><strong>Try it.</strong> Turn the wheel both ways, then turn it back.</p>
+      <svg viewBox="0 0 640 250" role="img" aria-label="A wheel that turns a quarter turn at a time">
+        <circle cx="320" cy="125" r="100" fill="none" stroke="var(--track)" stroke-width="4"/>
+        <line x1="320" y1="125" x2="436" y2="125" stroke="var(--track)" stroke-width="3" stroke-dasharray="7 6"/>
+        <text x="446" y="131" font-size="17" style="fill:var(--muted)">start</text>
+        <g id="bSpoke" style="transform-origin:320px 125px;transition:transform .45s"><line x1="320" y1="125" x2="420" y2="125" stroke="var(--cartA)" stroke-width="6" stroke-linecap="round"/><circle cx="420" cy="125" r="11" fill="var(--cartA)"/></g>
+        <circle cx="320" cy="125" r="8" fill="var(--ink)"/>
+      </svg>
+      <div class="chips">
+        <button class="chip" id="bCCW">↺ Quarter turn CCW</button>
+        <button class="chip" id="bCW">↻ Quarter turn CW</button>
+      </div>
+      <div class="readout" id="bOut">Δθ = 0</div>
+      <div class="notes-box"><strong>Box B:</strong> Δθ = θ − θ₀. CCW is <strong>+</strong>, CW is <strong>−</strong>. Turn one way and back the same amount, and Δθ = 0.</div>
+      <p><strong>Quick check:</strong> A clock's minute hand moves from the 12 to the 3. What is Δθ?</p>
+      <button class="big-btn" data-quick="pos">+π/2 rad</button>
+      <button class="big-btn" data-quick="neg">−π/2 rad</button>
+      <button class="big-btn" data-quick="deg">−90 rad</button>
+      <div class="feedback" id="quickFb"></div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Angular velocity">
+    <div class="card">
+      <span class="notes-tag">Notes · Box C</span>
+      <h2>Angular velocity: ω</h2>
+      <div class="eq"><span class="w">ω</span> = Δθ / Δt</div>
+      <p><strong>Angular velocity ω</strong> ("omega") tells how fast the angle changes and which way. Its unit is <strong>rad/s</strong>, and its sign matches the direction of the spin.</p>
+      <p>Spinning things are often labeled in <strong>rpm</strong> (revolutions per minute). Convert before you use an equation. <strong>Tap each one</strong> and follow the units.</p>
+      <div class="chips" id="cChips">
+        <button class="chip on" data-rpm="78" data-nm="Old record">Old record</button>
+        <button class="chip" data-rpm="120" data-nm="Ceiling fan">Ceiling fan</button>
+        <button class="chip" data-rpm="2" data-nm="Ferris wheel">Ferris wheel</button>
+        <button class="chip" data-rpm="all">All three</button>
+      </div>
+      <div class="spins" id="cFigs">
+        <figure data-fig="78"><svg viewBox="-145 -128 290 256" role="img" aria-label="A record turning clockwise on a record player">
+          <rect x="-138" y="-120" width="276" height="240" rx="14" fill="#8a5a33"/><rect x="-130" y="-112" width="260" height="224" rx="9" fill="#a06c40"/>
+          <g transform="translate(-20 0)"><circle r="106" fill="#9ca3af"/><circle r="102" fill="#17181c"/>
+            <g fill="none" stroke="#3b3d45" stroke-width="1.5"><circle r="92"/><circle r="82"/><circle r="72"/><circle r="62"/><circle r="52"/></g>
+            <path d="M0 0 L-60 -81 A101 101 0 0 1 -34 -95Z M0 0 L60 81 A101 101 0 0 1 34 95Z" fill="#fff" opacity=".13"/>
+            <g id="spinRec"><circle r="38" fill="#7a1f2e"/><circle r="31" fill="none" stroke="#e8bf55" stroke-width="2"/><text y="-13" text-anchor="middle" font-size="17" font-weight="800" style="fill:#e8bf55">78</text><rect x="-18" y="14" width="36" height="3" fill="#e8bf55"/><circle cx="87" r="10" fill="#2563eb" stroke="#fff" stroke-width="3"/></g>
+            <circle r="4.5" fill="#e5e7eb"/></g>
+          <circle cx="112" cy="-84" r="16" fill="#4b5563"/><circle cx="112" cy="-84" r="8" fill="#d1d5db"/>
+          <path d="M112 -84 L108 32 L50 66" fill="none" stroke="#d1d5db" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><rect x="-13" y="-7" width="26" height="14" rx="3" transform="translate(48 67) rotate(-30)" fill="#374151"/>
+          <circle cx="112" cy="92" r="9" fill="#374151"/></svg>
+          <figcaption><b>Old record</b><span>78 rpm</span><span class="cw" data-w="78"></span></figcaption></figure>
+        <figure data-fig="120"><svg viewBox="-145 -128 290 256" role="img" aria-label="A ceiling fan seen from below, turning counterclockwise">
+          <g id="spinFan"><g transform="rotate(0)"><path d="M20 -7 L34 -9 L34 9 L20 7Z" fill="#6b7280"/><path d="M32 -11 L100 -17 Q113 -16 113 0 Q113 16 100 17 L32 11Z" fill="#b57f49" stroke="#7a4f27" stroke-width="2"/><circle cx="97" cy="0" r="10" fill="#2563eb" stroke="#fff" stroke-width="3"/></g><g transform="rotate(72)"><path d="M20 -7 L34 -9 L34 9 L20 7Z" fill="#6b7280"/><path d="M32 -11 L100 -17 Q113 -16 113 0 Q113 16 100 17 L32 11Z" fill="#a8733f" stroke="#7a4f27" stroke-width="2"/></g><g transform="rotate(144)"><path d="M20 -7 L34 -9 L34 9 L20 7Z" fill="#6b7280"/><path d="M32 -11 L100 -17 Q113 -16 113 0 Q113 16 100 17 L32 11Z" fill="#b57f49" stroke="#7a4f27" stroke-width="2"/></g><g transform="rotate(216)"><path d="M20 -7 L34 -9 L34 9 L20 7Z" fill="#6b7280"/><path d="M32 -11 L100 -17 Q113 -16 113 0 Q113 16 100 17 L32 11Z" fill="#a8733f" stroke="#7a4f27" stroke-width="2"/></g><g transform="rotate(288)"><path d="M20 -7 L34 -9 L34 9 L20 7Z" fill="#6b7280"/><path d="M32 -11 L100 -17 Q113 -16 113 0 Q113 16 100 17 L32 11Z" fill="#b57f49" stroke="#7a4f27" stroke-width="2"/></g></g>
+          <circle r="28" fill="#6b7280"/><circle r="20" fill="#fdf3cf" stroke="#d6c78f" stroke-width="2"/></svg>
+          <figcaption><b>Ceiling fan</b><span>120 rpm</span><span class="cw" data-w="120"></span></figcaption></figure>
+        <figure data-fig="2"><svg viewBox="-145 -128 290 256" role="img" aria-label="A Ferris wheel turning counterclockwise">
+          <g transform="translate(0 -14)"><path d="M-52 132 L0 0 L52 132" fill="none" stroke="#64748b" stroke-width="8" stroke-linejoin="round"/>
+          <g id="spinFer" stroke="#94a3b8" stroke-width="3" fill="none"><circle r="86" stroke-width="5"/><circle r="70"/><line x1="0" y1="0" x2="86.0" y2="0.0"/><line x1="0" y1="0" x2="60.8" y2="60.8"/><line x1="0" y1="0" x2="0.0" y2="86.0"/><line x1="0" y1="0" x2="-60.8" y2="60.8"/><line x1="0" y1="0" x2="-86.0" y2="0.0"/><line x1="0" y1="0" x2="-60.8" y2="-60.8"/><line x1="0" y1="0" x2="-0.0" y2="-86.0"/><line x1="0" y1="0" x2="60.8" y2="-60.8"/></g>
+          <circle r="10" fill="#7a1f2e"/><g id="cars"><g class="car"><line x1="0" y1="0" x2="0" y2="8" stroke="#64748b" stroke-width="3"/><path d="M-13 8 H13 L10 24 H-10Z" fill="#2563eb" stroke="#1e3a8a" stroke-width="2"/><path d="M-15 8 Q0 -6 15 8Z" fill="#2563eb"/></g><g class="car"><line x1="0" y1="0" x2="0" y2="8" stroke="#64748b" stroke-width="3"/><path d="M-13 8 H13 L10 24 H-10Z" fill="#e8bf55" stroke="#475569" stroke-width="1.5"/><path d="M-15 8 Q0 -6 15 8Z" fill="#e8bf55"/></g><g class="car"><line x1="0" y1="0" x2="0" y2="8" stroke="#64748b" stroke-width="3"/><path d="M-13 8 H13 L10 24 H-10Z" fill="#c2415a" stroke="#475569" stroke-width="1.5"/><path d="M-15 8 Q0 -6 15 8Z" fill="#c2415a"/></g><g class="car"><line x1="0" y1="0" x2="0" y2="8" stroke="#64748b" stroke-width="3"/><path d="M-13 8 H13 L10 24 H-10Z" fill="#3f9d6b" stroke="#475569" stroke-width="1.5"/><path d="M-15 8 Q0 -6 15 8Z" fill="#3f9d6b"/></g><g class="car"><line x1="0" y1="0" x2="0" y2="8" stroke="#64748b" stroke-width="3"/><path d="M-13 8 H13 L10 24 H-10Z" fill="#e8bf55" stroke="#475569" stroke-width="1.5"/><path d="M-15 8 Q0 -6 15 8Z" fill="#e8bf55"/></g><g class="car"><line x1="0" y1="0" x2="0" y2="8" stroke="#64748b" stroke-width="3"/><path d="M-13 8 H13 L10 24 H-10Z" fill="#c2415a" stroke="#475569" stroke-width="1.5"/><path d="M-15 8 Q0 -6 15 8Z" fill="#c2415a"/></g><g class="car"><line x1="0" y1="0" x2="0" y2="8" stroke="#64748b" stroke-width="3"/><path d="M-13 8 H13 L10 24 H-10Z" fill="#3f9d6b" stroke="#475569" stroke-width="1.5"/><path d="M-15 8 Q0 -6 15 8Z" fill="#3f9d6b"/></g><g class="car"><line x1="0" y1="0" x2="0" y2="8" stroke="#64748b" stroke-width="3"/><path d="M-13 8 H13 L10 24 H-10Z" fill="#e8bf55" stroke="#475569" stroke-width="1.5"/><path d="M-15 8 Q0 -6 15 8Z" fill="#e8bf55"/></g></g></g>
+          <line x1="-120" y1="120" x2="120" y2="120" stroke="#3f9d6b" stroke-width="7" stroke-linecap="round"/></svg>
+          <figcaption><b>Ferris wheel</b><span>2 rpm</span><span class="cw" data-w="2"></span></figcaption></figure>
+      </div>
+      <p class="hint" style="text-align:center">Follow the blue marker to count turns.</p>
+      <button class="ghost" id="cPlay" style="width:100%">Pause</button>
+      <div class="conv" id="cConv"></div>
+      <div class="notes-box"><strong>Box C:</strong> ω = Δθ/Δt, in rad/s. To convert rpm: <strong>multiply by 2π (rad per rev), divide by 60 (s per min)</strong>.</div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Angular acceleration">
+    <div class="card">
+      <span class="notes-tag">Notes · Box D</span>
+      <h2>Angular acceleration: α</h2>
+      <div class="eq"><span class="al">α</span> = Δω / Δt</div>
+      <p><strong>Angular acceleration α</strong> ("alpha") tells how fast ω changes. Its unit is <strong>rad/s²</strong>.</p>
+      <p><strong>Try all four combinations.</strong> Watch the wheel for 8 seconds each time, then compare the two signs.</p>
+      <p class="tlabel">Which way is it spinning?</p>
+      <div class="chips"><button class="chip on" data-dir="1">↺ Counterclockwise</button><button class="chip" data-dir="-1">↻ Clockwise</button></div>
+      <p class="tlabel">What is its speed doing?</p>
+      <div class="chips"><button class="chip on" data-spd="1">Speeding up</button><button class="chip" data-spd="-1">Slowing down</button></div>
+      <svg viewBox="0 0 640 276" role="img" aria-label="A spinning wheel with curved arrows for angular velocity and angular acceleration">
+        <g transform="translate(320 170)"><g id="dSpin"><circle r="90" fill="none" stroke="#475569" stroke-width="12"/><circle r="82" fill="none" stroke="#cbd5e1" stroke-width="4"/>
+          <g stroke="#94a3b8" stroke-width="2"><line x1="0" y1="0" x2="86.0" y2="0.0"/><line x1="0" y1="0" x2="74.5" y2="43.0"/><line x1="0" y1="0" x2="43.0" y2="74.5"/><line x1="0" y1="0" x2="0.0" y2="86.0"/><line x1="0" y1="0" x2="-43.0" y2="74.5"/><line x1="0" y1="0" x2="-74.5" y2="43.0"/><line x1="0" y1="0" x2="-86.0" y2="0.0"/><line x1="0" y1="0" x2="-74.5" y2="-43.0"/><line x1="0" y1="0" x2="-43.0" y2="-74.5"/><line x1="0" y1="0" x2="-0.0" y2="-86.0"/><line x1="0" y1="0" x2="43.0" y2="-74.5"/><line x1="0" y1="0" x2="74.5" y2="-43.0"/></g><line x1="0" y1="0" x2="80" y2="0" stroke="var(--cartA)" stroke-width="6"/><circle cx="90" cy="0" r="11" fill="var(--cartA)" stroke="#fff" stroke-width="3"/></g>
+          <circle r="11" fill="#334155" stroke="#cbd5e1" stroke-width="3"/></g>
+        <path id="dW" fill="none" stroke="var(--cartA)" stroke-width="7"/><polygon id="dWh" fill="var(--cartA)"/>
+        <path id="dA" fill="none" stroke="var(--cartB)" stroke-width="7"/><polygon id="dAh" fill="var(--cartB)"/>
+        <text class="w" x="505" y="110" font-size="28" font-weight="800" id="dWt"></text>
+        <text class="al" x="505" y="152" font-size="28" font-weight="800" id="dAt"></text>
+      </svg>
+      <div class="trio">
+        <div><b id="dT">0.0 s</b><span>time</span></div>
+        <div><b class="w" id="dWn"></b><span>ω (rad/s)</span></div>
+        <div><b class="al" id="dAn"></b><span>α (rad/s²)</span></div>
+      </div>
+      <button class="ghost" id="dPlay" style="width:100%">Spin it for 8 seconds</button>
+      <div class="readout" id="dOut" style="font-size:20px;margin-top:12px"></div>
+      <p class="hint" id="dMsg" style="text-align:center;min-height:3em"></p>
+      <div class="notes-box"><strong>Box D:</strong> <strong>Same signs</strong> for ω and α: speeding up. <strong>Opposite signs</strong>: slowing down. A negative α does <em>not</em> always mean slowing down.</div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Worked example">
+    <div class="card">
+      <span class="notes-tag">Notes · Box E</span>
+      <h2>Worked example</h2>
+      <p>A top is spinning at 15 rev/s. It takes 55 s to come to a stop. What is its average angular acceleration while it slows?</p>
+      <div id="wxSteps">
+        <div class="reveal step-line"><strong>Step 1: List what you know.</strong> ω₀ = 15 rev/s, ω = 0 (it stops), Δt = 55 s. Call the direction it spins positive.</div>
+        <div class="reveal step-line"><strong>Step 2: Convert to rad/s.</strong> ω₀ = (15 rev/s)(2π rad/rev) = <strong>94.2 rad/s</strong>. It's already per second, so there's no 60 this time.</div>
+        <div class="reveal step-line"><strong>Step 3: Find Δω, final minus initial.</strong> Δω = 0 − 94.2 = <strong>−94.2 rad/s</strong></div>
+        <div class="reveal step-line"><strong>Step 4: Divide by the time.</strong> α = Δω/Δt = (−94.2 rad/s)/(55 s) = <strong>−1.71 rad/s²</strong></div>
+        <div class="reveal step-line"><strong>Step 5: Check the sign.</strong> ω is positive and α is negative. Opposite signs mean slowing down, which matches the story.</div>
+      </div>
+      <button class="ghost" id="wxNext" style="width:100%;margin-top:12px">Tap to show the next step</button>
+    </div>
+  </section>
+
+  <section class="step" data-title="Check 1 of 3" data-q="q1">
+    <div class="card">
+      <span class="notes-tag">Notes · Box F</span>
+      <h2>Check 1 of 3</h2>
+      <p>A bike wheel makes 6.0 full turns <strong>clockwise</strong> in 4.0 s. Counterclockwise is positive. What is its average angular velocity?</p>
+      <p class="hint">Tap ± to switch the sign.</p>
+      <div class="num-row"><button class="sign-btn" data-sign="q1" aria-label="Toggle positive or negative">+</button>
+        <input class="num-input" id="q1Input" type="text" inputmode="decimal" placeholder="number" autocomplete="off"><span class="units">rad/s</span></div>
+      <button class="primary" id="q1Check" style="width:100%">Check my answer</button>
+      <div class="feedback" id="q1Fb"></div>
+      <div id="q1Hints" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Check 2 of 3" data-q="q2">
+    <div class="card">
+      <span class="notes-tag">Notes · Box F</span>
+      <h2>Check 2 of 3</h2>
+      <p>A drill speeds up from 600 rpm to 1800 rpm in 2.0 s. The direction it spins is positive. What is its average angular acceleration?</p>
+      <div class="num-row"><button class="sign-btn" data-sign="q2" aria-label="Toggle positive or negative">+</button>
+        <input class="num-input" id="q2Input" type="text" inputmode="decimal" placeholder="number" autocomplete="off"><span class="units">rad/s²</span></div>
+      <button class="primary" id="q2Check" style="width:100%">Check my answer</button>
+      <div class="feedback" id="q2Fb"></div>
+      <div id="q2Hints" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Check 3 of 3" data-q="q3">
+    <div class="card">
+      <span class="notes-tag">Notes · Box F</span>
+      <h2>Check 3 of 3</h2>
+      <p>A wheel has ω = −4 rad/s and α = −2 rad/s². Counterclockwise is positive. What is the wheel doing?</p>
+      <div data-mc="q3">
+        <button class="big-btn" data-opt="ccwslow">Spinning counterclockwise, slowing down</button>
+        <button class="big-btn" data-opt="cwslow">Spinning clockwise, slowing down</button>
+        <button class="big-btn" data-opt="cwfast">Spinning clockwise, speeding up</button>
+        <button class="big-btn" data-opt="ccwfast">Spinning counterclockwise, speeding up</button>
+      </div>
+      <div class="feedback" id="q3Fb"></div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Results">
+    <div class="shot-tip" style="margin:0 0 16px">
+      <strong>Last step: screenshot your results card and turn it in on OnCampus.</strong><br>
+      iPad without a Home button: press the <strong>top button + volume up</strong> together.<br>
+      iPad with a Home button: press the <strong>top button + Home button</strong> together.
+    </div>
+    <div class="card">
+      <h2>Almost done</h2>
+      <button class="check-row" id="notesCheck"><span class="box"></span><span>I filled in Boxes A–F on my notes sheet</span></button>
+      <label for="confused"><strong>Still unsure about anything?</strong> <span class="muted">(optional)</span></label>
+      <textarea id="confused" class="text-input" style="margin-top:8px" placeholder="e.g., when to divide by 60"></textarea>
+    </div>
+    <div class="card results" id="resultsCard">
+      <div class="kicker">Results card · Screenshot this</div>
+      <h2>Mini-Lesson 1: Angular Motion</h2>
+      <div class="res-row"><span id="rName" style="font-weight:700"></span><span id="rDate" class="muted"></span></div>
+      <div class="res-row"><span>Correct on first try</span><span class="score-big" id="rScore"></span></div>
+      <div class="res-row"><span>1. Bike wheel ω (sign, radians)</span><span class="badge" id="r1"></span></div>
+      <div class="res-row"><span>2. Drill α (rpm to rad/s)</span><span class="badge" id="r2"></span></div>
+      <div class="res-row"><span>3. Signs of ω and α</span><span class="badge" id="r3"></span></div>
+      <div class="res-row"><span>Notes sheet A–F</span><span class="badge" id="rNotes"></span></div>
+      <div class="res-row" id="rConfRow" style="display:none"><span>Unsure about: <em id="rConf"></em></span></div>
+      <div class="res-row"><span class="muted">Check code</span><span class="muted" id="rCode"></span></div>
+    </div>
+  </section>
+  <footer class="ver">Mini-Lesson 1: Angular Motion · Version 1.3 · Updated Dec 29, 2026</footer>
+</div>
+
+<nav class="bottom"><div class="inner">
+  <button class="ghost" id="backBtn">Back</button>
+  <button class="primary" id="nextBtn">Start</button>
+</div></nav>
+
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function all(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  var TEACHER = /[?&]teacher\b/.test(location.search);
+  // ---------- Theme ----------
+  var root = document.documentElement, themeBtn = $('themeBtn'), modes = ['auto', 'light', 'dark'], mode = 'auto';
+  try { mode = localStorage.getItem('lp-theme') || 'auto'; } catch (e) {}
+  function applyTheme() {
+    if (mode === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', mode);
+    themeBtn.textContent = 'Theme: ' + mode.charAt(0).toUpperCase() + mode.slice(1);
+  }
+  themeBtn.addEventListener('click', function () {
+    mode = modes[(modes.indexOf(mode) + 1) % 3];
+    try { localStorage.setItem('lp-theme', mode); } catch (e) {}
+    applyTheme();
+  });
+  applyTheme();
+
+  // ---------- Navigation ----------
+  var steps = all('section.step'), cur = 0, nextBtn = $('nextBtn'), backBtn = $('backBtn'), nameInput = $('nameInput');
+  var state = { hook: false, q1: null, q2: null, q3: null, right: {}, done: {}, tries: { q1: 0, q2: 0, q3: 0 }, notes: false };
+  function canAdvance() {
+    if (cur === 0) return nameInput.value.trim().length >= 3;
+    if (cur === 1) return state.hook;
+    var q = steps[cur].getAttribute('data-q');
+    return q ? !!state.done[q] : true;
+  }
+  function render() {
+    steps.forEach(function (s, i) { s.classList.toggle('active', i === cur); });
+    $('bar').style.width = (cur / (steps.length - 1) * 100) + '%';
+    $('stepCount').textContent = 'Part ' + (cur + 1) + ' of ' + steps.length + ' · ' + steps[cur].getAttribute('data-title');
+    backBtn.style.visibility = cur === 0 ? 'hidden' : 'visible';
+    nextBtn.style.display = cur === steps.length - 1 ? 'none' : '';
+    nextBtn.textContent = cur === 0 ? 'Start' : (cur === steps.length - 2 ? 'See my results' : 'Next');
+    nextBtn.disabled = !canAdvance();
+    if (cur === steps.length - 1) buildResults();
+    window.scrollTo(0, 0);
+  }
+  nextBtn.addEventListener('click', function () { if (canAdvance() && cur < steps.length - 1) { cur++; render(); } });
+  backBtn.addEventListener('click', function () { if (cur > 0) { cur--; render(); } });
+  nameInput.addEventListener('input', function () { nextBtn.disabled = !canAdvance(); });
+  function fb(id, ok, html) { var el = $(id); el.className = 'feedback show ' + (ok ? 'good' : 'bad'); el.innerHTML = html; }
+  // After the right answer, the other choices can be tapped to see why they're wrong. The score doesn't change.
+  var EXPLORE = '<span class="why-f">Curious? Tap the other choices to see why they’re wrong.</span>', goodMsg = {};
+  function solved(id, html) { goodMsg[id] = html + EXPLORE; fb(id, true, goodMsg[id]); }
+  function peek(btns, b, id, m) {
+    btns.forEach(function (x) { x.classList.remove('peek'); }); if (b.classList.contains('right')) { fb(id, true, goodMsg[id]); return; }
+    b.classList.add('peek'); $(id).className = 'feedback show why'; $(id).innerHTML = '<span class="why-h">Why not this one?</span>' + m + '<span class="why-f">The right answer is still in green. Looking at the others doesn’t change your score.</span>';
+  }
+
+  // ---------- Box A: radians ----------
+  var P2 = Math.PI * 2, aS = $('aSlider');
+  function pt(cx, cy, r, a) { return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; }
+  function arc(cx, cy, r, a0, a1) { // counterclockwise from a0 to a1
+    var p = pt(cx, cy, r, a0), q = pt(cx, cy, r, a1);
+    return 'M' + p[0].toFixed(2) + ' ' + p[1].toFixed(2) + ' A' + r + ' ' + r + ' 0 ' + (a1 - a0 > Math.PI ? 1 : 0) + ' 0 ' + q[0].toFixed(2) + ' ' + q[1].toFixed(2);
+  }
+  function drawA(a) {
+    var s = pt(320, 150, 112, a); $('aSpoke').setAttribute('x2', s[0]); $('aSpoke').setAttribute('y2', s[1]);
+    var shown = Math.min(a, P2);
+    $('aArc').setAttribute('d', shown < 0.005 ? '' : (shown > P2 - 0.01 ? arc(320, 150, 112, 0, Math.PI) + ' ' + arc(320, 150, 112, Math.PI, P2) : arc(320, 150, 112, 0, shown)));
+    var t = ''; for (var i = 1; i <= 6 && i <= a + 0.001; i++) {
+      var u = pt(320, 150, 100, i), v = pt(320, 150, 124, i), w = pt(320, 150, 138, i);
+      t += '<line x1="' + u[0] + '" y1="' + u[1] + '" x2="' + v[0] + '" y2="' + v[1] + '" stroke="var(--ink)" stroke-width="3"/><text x="' + w[0] + '" y="' + (w[1] + 6) + '" text-anchor="middle" font-size="17" font-weight="700">' + i + '</text>';
+    }
+    $('aTicks').innerHTML = t;
+    $('aRad').textContent = a.toFixed(2); $('aDeg').textContent = Math.round(a / P2 * 360) + '°'; $('aRev').textContent = (a / P2).toFixed(2);
+    $('aNote').textContent = Math.abs(a - 1) < 0.012 ? '1 radian: the orange arc is exactly as long as the radius.' : 'Each mark on the rim is one more radius of arc.';
+  }
+  aS.addEventListener('input', function () { drawA(parseFloat(aS.value) / 360 * P2); });
+  all('[data-ang]').forEach(function (b) { b.addEventListener('click', function () { var a = parseFloat(b.getAttribute('data-ang')); aS.value = Math.round(a / P2 * 360); drawA(a); }); });
+  drawA(0);
+  var hookBad = {
+    '1': '<strong>That\'s one revolution, not one radian.</strong> Tap "1 radian" to see how small that angle is, then tap "One full turn."',
+    pi: '<strong>That\'s half a turn.</strong> Drag to 180° and read the radians, then keep going.',
+    '360': '<strong>That\'s degrees.</strong> Tap "One full turn" and read the radians box.' };
+  all('[data-hook]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-hook'); if (state.hook) { peek(all('[data-hook]'), b, 'hookFb', hookBad[k]); return; }
+      all('[data-hook]').forEach(function (x) { x.classList.remove('right', 'wrong'); });
+      if (k === '2pi') { b.classList.add('right'); solved('hookFb', '<strong>Right.</strong> The rim is 2π radii long, so one full turn is 2π ≈ 6.28 rad.'); state.hook = true; $('hookMore').classList.add('show'); }
+      else { b.classList.add('wrong'); fb('hookFb', false, hookBad[k]); }
+      nextBtn.disabled = !canAdvance();
+    });
+  });
+
+  // ---------- Box B: displacement ----------
+  var qn = 0, FR = ['0', 'π/2', 'π', '3π/2', '2π', '5π/2', '3π', '7π/2', '4π'];
+  function drawB() {
+    $('bSpoke').style.transform = 'rotate(' + (-90 * qn) + 'deg)';
+    var s = qn > 0 ? '+' : (qn < 0 ? '−' : '');
+    $('bOut').textContent = qn === 0 ? 'Δθ = 0' : 'Δθ = ' + s + FR[Math.abs(qn)] + ' rad (' + s + (Math.abs(qn) * Math.PI / 2).toFixed(2) + ' rad)';
+    $('bCCW').disabled = qn >= 8; $('bCW').disabled = qn <= -8;
+  }
+  $('bCCW').addEventListener('click', function () { if (qn < 8) { qn++; drawB(); } });
+  $('bCW').addEventListener('click', function () { if (qn > -8) { qn--; drawB(); } });
+  drawB();
+  var quickBad = { pos: '<strong>Right size, wrong direction.</strong> Clock hands turn clockwise, and clockwise is negative here.',
+    deg: '<strong>Right direction, wrong unit.</strong> A quarter turn is 90 <em>degrees</em>, which is π/2 radians. 90 rad would be more than 14 turns.' };
+  all('[data-quick]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-quick'); if (goodMsg.quickFb) { peek(all('[data-quick]'), b, 'quickFb', quickBad[k]); return; }
+      all('[data-quick]').forEach(function (x) { x.classList.remove('right', 'wrong'); });
+      if (k === 'neg') { b.classList.add('right'); solved('quickFb', '<strong>Yes.</strong> A quarter turn is π/2 rad, and clockwise is negative.'); }
+      else { b.classList.add('wrong'); fb('quickFb', false, quickBad[k]); }
+    });
+  });
+
+  // ---------- Box C: rpm ----------
+  var rpm = 78, playing = true, calm = false, last = 0;
+  try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) { playing = false; calm = true; } } catch (e) {}
+  function sig(x) { return x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x >= 1 ? x.toFixed(2) : x.toFixed(3); }
+  var FIG = { '78': { a: 0, d: -1 }, '120': { a: 0, d: 1 }, '2': { a: 22.5, d: 1 } }, cars = all('#cars .car');
+  function om(r) { return sig(r * P2 / 60); }
+  all('.cw').forEach(function (x) { var r = x.getAttribute('data-w'); x.textContent = (FIG[r].d > 0 ? '+' : '−') + om(+r) + ' rad/s'; });
+  function drawC() {
+    var every = rpm === 'all'; $('cFigs').classList.toggle('all', every);
+    all('[data-fig]').forEach(function (f) { f.classList.toggle('on', every || f.getAttribute('data-fig') === String(rpm)); });
+    $('cConv').innerHTML = every ? 'The same conversion works for all three:<br><strong class="w">rad/s = rpm × 2π ÷ 60</strong><br>The record turns clockwise, so its ω is negative.' :
+      rpm + ' <s>rev</s>/<s>min</s> × (2π rad / 1 <s>rev</s>) × (1 <s>min</s> / 60 s)<br><strong class="w">' + om(rpm) + ' rad/s</strong><br>' +
+      (rpm === 78 ? 'Records turn clockwise, so ω = <strong>−' + om(rpm) + ' rad/s</strong>.' : 'This one turns counterclockwise, so ω = <strong>+' + om(rpm) + ' rad/s</strong>.');
+    $('cPlay').textContent = playing ? 'Pause' : 'Spin';
+  }
+  function turnC(dt) {
+    Object.keys(FIG).forEach(function (k) { if (rpm === 'all' || String(rpm) === k) FIG[k].a = (FIG[k].a + FIG[k].d * k * 6 * dt) % 360; });
+    if (rpm === 'all' || rpm === 78) $('spinRec').setAttribute('transform', 'rotate(' + (-FIG['78'].a).toFixed(1) + ')');
+    if (rpm === 'all' || rpm === 120) $('spinFan').setAttribute('transform', 'rotate(' + (-FIG['120'].a).toFixed(1) + ')');
+    if (rpm === 'all' || rpm === 2) { // cars go around but stay upright
+      $('spinFer').setAttribute('transform', 'rotate(' + (-FIG['2'].a).toFixed(2) + ')');
+      cars.forEach(function (c, i) { var p = pt(0, 0, 86, FIG['2'].a / 360 * P2 + i * P2 / 8); c.setAttribute('transform', 'translate(' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ')'); });
+    }
+  }
+  all('[data-rpm]').forEach(function (b) { b.addEventListener('click', function () { all('[data-rpm]').forEach(function (x) { x.classList.toggle('on', x === b); }); var r = b.getAttribute('data-rpm'); rpm = r === 'all' ? r : +r; drawC(); turnC(0); }); });
+  $('cPlay').addEventListener('click', function () { playing = !playing; drawC(); });
+  drawC(); turnC(0);
+  function tick(t) {
+    var dt = last ? Math.min((t - last) / 1000, 0.1) : 0; last = t;
+    if (playing && (TEACHER || cur === 3)) turnC(dt);
+    if (runD && (TEACHER || cur === 4)) stepD(dt);
+    requestAnimationFrame(tick);
+  }
+
+  // ---------- Box D: signs ----------
+  // Speed runs 1 to 9 rad/s (or 9 to 1) in 8 s, so the size of alpha is always 1 rad/s^2.
+  var dir = 1, spd = 1, runD = false, tD = 0, DT = 8;
+  function curved(path, head, r, d, half) { // half = half the arrow's angle, centered on the top of the wheel
+    var lo = Math.PI / 2 - half, hi = Math.PI / 2 + half; $(path).setAttribute('d', arc(320, 170, r, lo, hi));
+    var a = d > 0 ? hi : lo, p = pt(320, 170, r, a), tx = -Math.sin(a) * d, ty = -Math.cos(a) * d, nx = -ty, ny = tx;
+    $(head).setAttribute('points', [[p[0] + tx * 24, p[1] + ty * 24], [p[0] + nx * 13, p[1] + ny * 13], [p[0] - nx * 13, p[1] - ny * 13]].map(function (z) { return z[0].toFixed(1) + ',' + z[1].toFixed(1); }).join(' '));
+  }
+  function sgn(x) { return x > 0 ? '+' : '−'; }
+  function moveD() {
+    var w0 = spd > 0 ? 1 : 9, w = w0 + spd * tD, th = dir * (w0 * tD + spd * tD * tD / 2);
+    $('dSpin').setAttribute('transform', 'rotate(' + (-th * 180 / Math.PI % 360).toFixed(1) + ')');
+    curved('dW', 'dWh', 150, dir, 0.09 * w);
+    $('dT').textContent = tD.toFixed(1) + ' s'; $('dWn').textContent = sgn(dir) + w.toFixed(1);
+  }
+  function stepD(dt) {
+    tD = Math.min(DT, tD + dt); moveD();
+    if (tD >= DT) {
+      runD = false; $('dPlay').textContent = 'Watch it again';
+      var a = spd > 0 ? 1 : 9, b = 10 - a, s = sgn(dir);
+      $('dMsg').textContent = 'In 8 s, ω went from ' + s + a + ' to ' + s + b + ' rad/s. α = Δω/Δt = (' + sgn(dir * spd) + '8 rad/s)/(8 s) = ' + sgn(dir * spd) + '1 rad/s².';
+    }
+  }
+  function startD(go) {
+    tD = 0; runD = go; $('dPlay').textContent = go ? 'Start over' : 'Spin it for 8 seconds';
+    $('dMsg').textContent = 'The blue arrow grows and shrinks with ω. The red arrow stays the same, because α is constant.'; moveD();
+  }
+  function drawD(go) {
+    var a = dir * spd; curved('dA', 'dAh', 120, a, 0.8);
+    $('dWt').textContent = 'ω is ' + sgn(dir); $('dAt').textContent = 'α is ' + sgn(a); $('dAn').textContent = sgn(a) + '1.0';
+    $('dOut').textContent = spd > 0 ? 'Same signs: speeding up' : 'Opposite signs: slowing down';
+    all('[data-dir]').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-dir') === dir); });
+    all('[data-spd]').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-spd') === spd); });
+    startD(go);
+  }
+  all('[data-dir]').forEach(function (b) { b.addEventListener('click', function () { dir = +b.getAttribute('data-dir'); drawD(!calm); }); });
+  all('[data-spd]').forEach(function (b) { b.addEventListener('click', function () { spd = +b.getAttribute('data-spd'); drawD(!calm); }); });
+  $('dPlay').addEventListener('click', function () { startD(true); });
+  drawD(false);
+  requestAnimationFrame(tick);
+
+  // ---------- Worked example ----------
+  var wx = all('#wxSteps .reveal'), wxI = 0, wxBtn = $('wxNext');
+  wxBtn.addEventListener('click', function () { if (wxI < wx.length) wx[wxI++].classList.add('show'); if (wxI >= wx.length) wxBtn.style.display = 'none'; });
+
+  // ---------- Checks ----------
+  function record(q, ok) {
+    state.tries[q]++;
+    if (state[q] === null) state[q] = ok;
+    if (ok) state.right[q] = true;
+    if (ok || state.tries[q] >= 3) state.done[q] = true;
+    nextBtn.disabled = !canAdvance();
+  }
+  var NUM = {
+    q1: { ans: -3 * Math.PI, tol: 0.06, show: '−9.42 rad/s', why: 'Δθ = −(6.0)(2π) = −37.7 rad, and −37.7 rad ÷ 4.0 s = −9.42 rad/s.',
+      bad: [
+        { v: 3 * Math.PI, t: 0.06, h: 0, label: '+9.42 (sign error)', m: '<strong>The size is right, but check the direction.</strong> Clockwise is negative here. Tap ± and try again.' },
+        { v: 1.5, t: 0.02, abs: 1, label: '±1.5 (left in rev/s)', m: '<strong>That\'s in revolutions per second.</strong> Each revolution is 2π rad.' },
+        { v: 540, t: 1, abs: 1, label: '±540 (used degrees)', m: '<strong>That\'s in degrees per second.</strong> Use 2π rad for each turn instead of 360°.' },
+        { v: 1.5 * Math.PI, t: 0.03, abs: 1, label: '±4.71 (used π per turn)', m: '<strong>A full turn is 2π rad, not π.</strong> Find Δθ for 6 turns again.' },
+        { v: 12 * Math.PI, t: 0.2, abs: 1, h: 2, label: '±37.7 (stopped at Δθ)', m: '<strong>That\'s Δθ, the angle it turned.</strong> Now divide by the time.' }],
+      hints: ['Find Δθ first. The wheel makes 6.0 turns, and each turn is 2π rad. Which sign does clockwise get?', 'Δθ = −(6.0)(2π) = −37.7 rad. Now divide by 4.0 s.'] },
+    q2: { ans: 20 * Math.PI, tol: 0.7, show: '+62.8 rad/s²', why: 'Δω = 1200 rpm × 2π/60 = 125.7 rad/s, and 125.7 rad/s ÷ 2.0 s = 62.8 rad/s².',
+      bad: [
+        { v: -20 * Math.PI, t: 0.7, h: 0, label: '−62.8 (sign error)', m: '<strong>Check the sign.</strong> The drill spins in the positive direction and speeds up, so ω and α have the same sign.' },
+        { v: 600, t: 1, abs: 1, label: '±600 (left in rpm)', m: '<strong>You divided rpm by seconds.</strong> Convert the change in speed to rad/s first: × 2π, ÷ 60.' },
+        { v: 30 * Math.PI, t: 0.7, abs: 1, label: '±94.2 (used the final speed only)', m: '<strong>That uses only the final speed.</strong> α needs the <em>change</em> in ω, and the drill started at 600 rpm, not at rest.' },
+        { v: 40 * Math.PI, t: 1, abs: 1, h: 2, label: '±126 (didn\'t divide by time)', m: '<strong>That\'s Δω.</strong> Now divide by the 2.0 s it took.' },
+        { v: 1200 * Math.PI, t: 8, abs: 1, label: '±3770 (forgot the 60)', m: '<strong>Did you change minutes to seconds?</strong> rpm means per <em>minute</em>, so divide by 60.' },
+        { v: 10, t: 0.1, abs: 1, label: '±10 (forgot 2π)', m: '<strong>That\'s in rev/s².</strong> Each revolution is 2π rad.' }],
+      hints: ['Find the change in speed first: 1800 − 600 = 1200 rpm. Then change it to rad/s: multiply by 2π and divide by 60.', 'Δω = 1200 × 2π/60 = 125.7 rad/s. Now divide by 2.0 s.'] } };
+  var neg = { q1: false, q2: false }, tried = {}, hintN = {};
+  function showHints(q) { $(q + 'Hints').innerHTML = NUM[q].hints.slice(0, hintN[q] || 0).map(function (h, i) { return '<div class="hint-step"><strong>Hint ' + (i + 1) + '</strong> ' + h + '</div>'; }).join(''); }
+  all('[data-sign]').forEach(function (b) { b.addEventListener('click', function () { var q = b.getAttribute('data-sign'); neg[q] = !neg[q]; b.textContent = neg[q] ? '−' : '+'; }); });
+  function shown(q) { return '<br><strong>Answer: ' + NUM[q].show + '.</strong> ' + NUM[q].why + ' Tap Next to move on.'; }
+  ['q1', 'q2'].forEach(function (q) {
+    $(q + 'Check').addEventListener('click', function () {
+      if (state.done[q]) return;
+      var raw = $(q + 'Input').value.replace(/−/g, '-').replace(/[^0-9.\-]/g, ''), val = parseFloat(raw), N = NUM[q];
+      if (isNaN(val)) { fb(q + 'Fb', false, 'Type a number first.'); return; }
+      if (raw.charAt(0) !== '-' && neg[q]) val = -val;
+      var ok = Math.abs(val - N.ans) <= N.tol; tried[q] = tried[q] || [];
+      if (!ok && tried[q].indexOf(val) >= 0) { fb(q + 'Fb', false, '<strong>You already tried that number,</strong> so it didn’t use up a try. ' + (hintN[q] ? 'Work through the hint below, then try again.' : 'Read the question again and change one thing.')); return; }
+      tried[q].push(val); record(q, ok);
+      if (ok) { fb(q + 'Fb', true, '<strong>Correct: ' + N.show + '.</strong> ' + N.why); return; }
+      var m = '<strong>Not yet.</strong>', lv = 1, left = 3 - state.tries[q]; N.bad.some(function (b) { if (Math.abs((b.abs ? Math.abs(val) : val) - b.v) <= b.t) { m = b.m; if (b.h !== undefined) lv = b.h; return true; } });
+      if (lv) hintN[q] = Math.min(2, Math.max(lv, hintN[q] || 0, state.tries[q])); // h 0: the message is enough; h 2: already past the first step
+      showHints(q); if (left > 0) m += ' <span class="left">' + left + (left === 1 ? ' try' : ' tries') + ' left.</span>';
+      fb(q + 'Fb', false, m + (state.done[q] ? shown(q) : ''));
+    });
+  });
+  var key = { q3: { ans: 'cwfast', good: '<strong>Correct.</strong> Negative ω means clockwise. ω and α have the same sign, so it\'s speeding up: −4, −6, −8 rad/s…',
+    bad: { cwslow: 'You have the direction. But a negative α doesn\'t always mean slowing down. Compare the two signs.',
+      ccwslow: 'Check the sign of ω. Counterclockwise is positive, so which way is −4 rad/s?',
+      ccwfast: 'You compared the signs well. But counterclockwise is positive, so which way is −4 rad/s?' } } };
+  all('[data-mc]').forEach(function (g) {
+    var q = g.getAttribute('data-mc'), bs = Array.prototype.slice.call(g.querySelectorAll('button'));
+    bs.forEach(function (b) { b.addEventListener('click', function () {
+      var o = b.getAttribute('data-opt'), ok = o === key[q].ans; if (state.done[q]) { peek(bs, b, q + 'Fb', key[q].bad[o]); return; }
+      bs.forEach(function (x) { x.classList.remove('wrong'); }); b.classList.add(ok ? 'right' : 'wrong'); record(q, ok);
+      var extra = '';
+      if (!ok && state.done[q]) { g.querySelector('[data-opt="' + key[q].ans + '"]').classList.add('right'); extra = '<br>The correct answer is now in green. Same signs mean speeding up. Tap Next to move on.'; }
+      if (state.done[q]) goodMsg[q + 'Fb'] = key[q].good + EXPLORE;
+      fb(q + 'Fb', ok, (ok ? key[q].good : '<strong>Not quite.</strong> ' + key[q].bad[o] + extra) + (state.done[q] ? EXPLORE : ''));
+    }); });
+  });
+
+  // ---------- Results ----------
+  $('notesCheck').addEventListener('click', function () { state.notes = !state.notes; this.classList.toggle('on', state.notes); this.querySelector('.box').textContent = state.notes ? '✓' : ''; buildResults(); });
+  $('confused').addEventListener('input', buildResults);
+  function badge(id, q) {
+    var el = $(id);
+    if (state[q] === true) { el.textContent = '✓ first try'; el.className = 'badge g'; }
+    else if (state.right[q]) { el.textContent = '✓ after ' + state.tries[q] + ' tries'; el.className = 'badge y'; }
+    else { el.textContent = '✗ review in class'; el.className = 'badge r'; }
+  }
+  function buildResults() {
+    var name = nameInput.value.trim(), d = new Date();
+    $('rName').textContent = name;
+    $('rDate').textContent = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    var score = ['q1', 'q2', 'q3'].filter(function (q) { return state[q] === true; }).length;
+    $('rScore').textContent = score + '/3'; badge('r1', 'q1'); badge('r2', 'q2'); badge('r3', 'q3');
+    var n = $('rNotes'); n.textContent = state.notes ? '✓ done' : 'not checked'; n.className = 'badge ' + (state.notes ? 'g' : 'r');
+    var c = $('confused').value.trim(); $('rConfRow').style.display = c ? '' : 'none'; $('rConf').textContent = c;
+    var s = 'U5ML1|' + name.toLowerCase() + '|' + score + '|' + d.toDateString(), h = 7;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1679616;
+    $('rCode').textContent = h.toString(36).toUpperCase().padStart(4, '0');
+  }
+  render();
+
+  // ---------- Teacher view: add ?teacher to the URL ----------
+  if (TEACHER) {
+    document.body.classList.add('teacher'); document.title = 'Teacher view · ' + document.title;
+    steps.forEach(function (s, i) { var l = document.createElement('div'); l.className = 'part-label'; l.textContent = 'Part ' + (i + 1) + ' of ' + steps.length + ' · ' + s.getAttribute('data-title'); s.insertBefore(l, s.firstChild); });
+    var note = function (id, html) { var n = document.createElement('div'); n.className = 'teacher-note'; n.innerHTML = html; $(id).parentNode.insertBefore(n, $(id).nextSibling); };
+    var list = function (a) { return '<ul>' + a.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; };
+    var choice = function (attr, k) { return document.querySelector('[' + attr + '="' + k + '"]').textContent; };
+    all('.reveal').forEach(function (r) { r.classList.add('show'); });
+    aS.value = 57; drawA(1);
+    document.querySelector('[data-hook="2pi"]').classList.add('right');
+    fb('hookFb', true, '<strong>Correct answer: about 6.28 (2π).</strong> The rim is 2π radii long, so one full turn is 2π rad.');
+    note('hookFb', '<strong>Feedback for the other choices</strong> (they must get it right before Next unlocks):' + list(Object.keys(hookBad).map(function (k) { return '"' + choice('data-hook', k) + '": ' + hookBad[k]; })));
+    document.querySelector('[data-quick="neg"]').classList.add('right');
+    fb('quickFb', true, '<strong>Correct answer: −π/2 rad.</strong> A quarter turn is π/2 rad, and clockwise is negative.');
+    note('quickFb', '<strong>Feedback for the other choices</strong> (practice only, not scored):' + list(Object.keys(quickBad).map(function (k) { return '"' + choice('data-quick', k) + '": ' + quickBad[k]; })));
+    ['q1', 'q2'].forEach(function (q) {
+      var N = NUM[q]; $(q + 'Input').value = Math.abs(N.ans).toFixed(q === 'q1' ? 2 : 1); document.querySelector('[data-sign="' + q + '"]').textContent = N.ans < 0 ? '−' : '+';
+      fb(q + 'Fb', true, '<strong>Answer: ' + N.show + '.</strong> ' + N.why);
+      note(q + 'Fb', '<strong>Feedback for wrong answers</strong> (up to 3 tries, accepts ±' + N.tol + '). After the third miss, the answer and work are shown.' + list(N.bad.map(function (b) { return b.label + ': ' + b.m; }).concat(['Anything else: "Not yet," plus the next hint'])) + '<strong>Hints</strong> (the first miss opens Hint 1, the second opens Hint 2; a student who already has the first step goes straight to Hint 2; repeating a number doesn’t use a try):' + list(N.hints));
+    });
+    var g = document.querySelector('[data-mc="q3"]'); g.querySelector('[data-opt="cwfast"]').classList.add('right'); fb('q3Fb', true, key.q3.good);
+    note('q3Fb', '<strong>Feedback for wrong choices</strong> (up to 3 tries):' + list(Object.keys(key.q3.bad).map(function (o) { return '"' + g.querySelector('[data-opt="' + o + '"]').textContent + '": ' + key.q3.bad[o]; })));
+    nameInput.value = 'Sample Student'; state.q1 = true; state.q2 = false; state.q3 = true; state.right = { q1: 1, q2: 1, q3: 1 }; state.tries = { q1: 1, q2: 2, q3: 1 }; state.done = { q1: 1, q2: 1, q3: 1 };
+    state.notes = true; $('notesCheck').classList.add('on'); $('notesCheck').querySelector('.box').textContent = '✓'; $('confused').value = 'when to divide by 60'; buildResults();
+    note('resultsCard', '<strong>Sample card</strong> showing what students screenshot for OnCampus. Each check shows "first try," "after N tries," or "review in class." The check code changes with name, score, and date.');
+    window.scrollTo(0, 0);
+  }
+})();
+</script>
+<script src="../../look/lesson.js" defer></script>
+</body>
+</html>

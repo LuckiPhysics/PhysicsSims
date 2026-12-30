@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lab Station Timer v2</title>
+<style>
+:root{
+  --bg:#eef1f5; --card:#ffffff; --ink:#1c2430; --muted:#5b6675; --line:#d5dbe3;
+  --accent:#7a1f2e; --accent-ink:#ffffff; --gold:#e8bf55;
+  --ok:#1f7a45; --ok-bg:#e3f4ea; --warn:#8a5a00; --warn-bg:#fff2cf; --wrap:#b45309; --wrap-bg:#ffe2c4;
+  --bad:#a3192b; --bad-bg:#fde3e6; --run:#1f4f8a; --run-bg:#e4edf9; --chip:#e7ebf0; --pause:#6b7280; --pause-bg:#eceef1;
+  --wb:#475569; --wb-bg:#eef2f7; --win:#0f766e; --win-bg:#e3f3f0;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141922; --card:#1d2430; --ink:#e7ecf2; --muted:#9aa6b5; --line:#2f3a4a;
+    --accent:#c05467; --accent-ink:#ffffff;
+    --ok:#6fd39a; --ok-bg:#183626; --warn:#f2c35b; --warn-bg:#3a2f12; --wrap:#fb923c; --wrap-bg:#45240f;
+    --bad:#ff8a98; --bad-bg:#43191f; --run:#8db8f0; --run-bg:#1a2b44; --chip:#283241; --pause:#a3abb7; --pause-bg:#262d38;
+    --wb:#cbd5e1; --wb-bg:#222b38; --win:#5eead4; --win-bg:#14302d;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141922; --card:#1d2430; --ink:#e7ecf2; --muted:#9aa6b5; --line:#2f3a4a;
+  --accent:#c05467; --accent-ink:#ffffff;
+  --ok:#6fd39a; --ok-bg:#183626; --warn:#f2c35b; --warn-bg:#3a2f12; --wrap:#fb923c; --wrap-bg:#45240f;
+  --bad:#ff8a98; --bad-bg:#43191f; --run:#8db8f0; --run-bg:#1a2b44; --chip:#283241; --pause:#a3abb7; --pause-bg:#262d38;
+  --wb:#cbd5e1; --wb-bg:#222b38; --win:#5eead4; --win-bg:#14302d;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:12px 16px calc(24px + env(safe-area-inset-bottom))}
+.wrap{max-width:1100px;margin:0 auto}
+button{font:inherit;touch-action:manipulation;cursor:pointer;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600;min-height:56px}
+button.small{min-height:44px;font-size:16px;padding:6px 12px}
+button:disabled{opacity:.45;cursor:default}
+button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}
+header h1{font-size:22px;margin:0;flex:1 1 220px}
+header .kicker{display:block;font-size:14px;color:var(--muted);font-weight:500}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+#classSel{font:inherit;font-size:16px;font-weight:600;min-height:44px;border-radius:12px;border:2px solid var(--accent);background:var(--card);color:var(--ink);padding:6px 10px;max-width:220px}
+.card{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:14px;padding:14px}
+.summary{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px}
+.stat{font-size:16px;color:var(--muted)}
+.stat b{display:block;font-size:28px;color:var(--ink);line-height:1.1}
+.summary .grow{flex:1 1 auto}
+.clock{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em;white-space:nowrap}
+@media (max-width:699px){.clock{font-size:28px;flex-basis:100%;text-align:center;order:-1}}
+.summary .btns{display:flex;gap:8px;flex-wrap:wrap}
+.hint{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:var(--run-bg);color:var(--ink);font-size:16px;display:none}
+.hint.show{display:block}
+
+/* stations */
+.grid{display:grid;gap:12px;margin-bottom:16px}
+.grp{border-radius:16px;padding:10px;border:2px solid var(--line)}
+.grp.wb{border-color:var(--wb);background:var(--wb-bg)}
+.grp.win{border-color:var(--win);background:var(--win-bg)}
+.grp h3{display:flex;align-items:center;gap:8px;margin:2px 4px 10px;font-size:19px}
+.grp.wb h3{color:var(--wb)} .grp.win h3{color:var(--win)}
+.grp h3 small{color:var(--muted);font-weight:500;font-size:15px;margin-left:auto}
+.ico{width:24px;height:24px;flex:none}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grid.plain{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.st{border-radius:14px;border:2px solid var(--line);background:var(--card);padding:12px;display:flex;flex-direction:column;gap:8px;min-height:190px}
+.st h2{margin:0;font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.st .who{font-size:20px;font-weight:600;min-height:28px;overflow-wrap:anywhere}
+.st .time{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.st .msg{font-size:15px;color:var(--muted);min-height:20px}
+.bar{height:8px;border-radius:6px;background:var(--chip);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--run);width:0}
+.st .row{display:flex;gap:8px;margin-top:auto}
+.st .row button{flex:1}
+.st.open{border-style:dashed;justify-content:center;align-items:stretch}
+.st.open .openbtn{flex:1;min-height:120px;font-size:20px;font-weight:600;border:none;background:transparent;color:var(--accent)}
+.st.run{border-color:var(--run);background:var(--run-bg)}
+.st.warn{border-color:var(--warn);background:var(--warn-bg)}
+.st.warn .bar i{background:var(--warn)}
+.st.wrapup{border-color:var(--wrap);background:var(--wrap-bg);border-width:3px}
+.st.wrapup .bar i{background:var(--wrap)}
+.st.wrapup .msg{color:var(--wrap);font-weight:700}
+.st.over{border-color:var(--bad);background:var(--bad-bg);animation:pulse 1.4s ease-in-out infinite}
+.st.over .msg{color:var(--bad);font-weight:700}
+.st.over .bar i{background:var(--bad)}
+.st.paused{border-color:var(--pause);background:var(--pause-bg);border-style:dashed;animation:none}
+.st.paused .bar i{background:var(--pause)}
+.st.paused .msg{color:var(--ink);font-weight:700}
+.st.flash{outline:4px solid var(--gold);outline-offset:2px}
+@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--bad) 25%,transparent)}}
+.badge{font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--gold);color:#3a2a00;letter-spacing:.03em;white-space:nowrap;display:inline-block;vertical-align:middle}
+
+.extra{margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;border-radius:999px;padding:6px 14px;font-size:16px;background:var(--chip);border:1px solid var(--line)}
+.chip.at{background:var(--run-bg);border-color:var(--run)}
+.chip.done{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.help{font-size:16px;color:var(--muted);margin:6px 0 0}
+details.how{margin-top:14px}
+details.how summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+details.how ol{margin:4px 0 0;padding-left:22px;font-size:17px}
+details.how li{margin-bottom:6px}
+
+/* modals */
+.modal{position:fixed;inset:0;background:rgba(10,14,20,.55);display:none;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto;z-index:10}
+.modal.show{display:flex}
+.sheet{background:var(--card);border-radius:16px;border-top:3px solid var(--gold);padding:18px;width:100%;max-width:560px;margin-top:4vh}
+.sheet h2{margin:0 0 10px;font-size:22px}
+.sheet label{display:block;font-weight:600;margin:12px 0 4px}
+.sheet input[type=text],.sheet input[type=number],.sheet textarea{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
+.sheet textarea{min-height:170px;font-size:17px}
+.sheet .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sheet .nums2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.sheet .nums label,.sheet .nums2 label{font-size:15px}
+.sheet .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.sheet .actions button{flex:1 1 140px}
+.sheet .big{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.sheet .big button{min-height:64px;font-weight:600}
+.sheet .big button.sel{outline:3px solid var(--accent)}
+.check{display:flex;align-items:center;gap:10px;min-height:48px;font-weight:600;margin-top:10px}
+.check input{width:26px;height:26px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;max-height:36vh;overflow-y:auto;padding:2px}
+.pick .chip.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.danger{color:var(--bad);border-color:var(--bad)}
+.timein{display:flex;align-items:center;gap:8px;font-size:30px;font-weight:700}
+.timein input{max-width:110px;font-size:30px !important;text-align:center}
+
+/* station layout: auto = rows when wide, columns when narrow; Layout button forces one */
+.grid.six{grid-template-columns:1fr}
+@media (max-width:699px){
+  .grid.six{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .grid.six .g3{grid-template-columns:1fr}
+  .grid.six .grp.win{order:-1}
+  .grp{padding:8px}
+  .grp h3{flex-wrap:wrap;align-content:flex-start;font-size:16px;gap:4px 6px;margin:0 2px 8px;min-height:3.6em}
+  .grp h3 small{margin-left:0;width:100%;font-size:14px}
+  .stat b{font-size:24px}
+  .st{min-height:170px;padding:10px}
+  .st .who{font-size:17px}
+  .st .time{font-size:34px}
+}
+:root[data-layout="rows"] .grid.six{grid-template-columns:1fr;gap:12px}
+:root[data-layout="rows"] .grid.six .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+:root[data-layout="rows"] .grid.six .grp.win{order:0}
+:root[data-layout="rows"] .grp h3{min-height:0;flex-wrap:nowrap}
+:root[data-layout="rows"] .grp h3 small{width:auto;margin-left:auto}
+:root[data-layout="cols"] .grid.six{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+:root[data-layout="cols"] .grid.six .g3{grid-template-columns:1fr}
+:root[data-layout="cols"] .grid.six .grp.win{order:-1}
+@media (max-width:699px){
+  :root[data-layout="rows"] .g3{gap:6px}
+  :root[data-layout="rows"] .grp{padding:6px}
+  :root[data-layout="rows"] .st{padding:8px;min-height:150px}
+  :root[data-layout="rows"] .st h2{font-size:12px}
+  :root[data-layout="rows"] .st .who{font-size:15px}
+  :root[data-layout="rows"] .st .time{font-size:26px}
+  :root[data-layout="rows"] .st .msg{font-size:13px}
+  :root[data-layout="rows"] .st .row{flex-direction:column;gap:6px}
+  :root[data-layout="rows"] .st button.primary{font-size:15px;padding:6px}
+  :root[data-layout="rows"] .st.open .openbtn{font-size:16px}
+}
+
+/* ---- v2: seating chart, projector, print ---- */
+.seats .bar2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.seats .bar2 h3{margin:0;font-size:18px}
+.seats .bar2 .grow{flex:1 1 auto}
+.wall{text-align:center;font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border:2px solid var(--line);border-radius:10px;padding:4px;margin:6px 0}
+.chart{display:grid;gap:8px}
+.seat{border:2px solid var(--line);border-radius:10px;min-height:58px;padding:4px 6px 6px;position:relative;background:var(--card);display:flex;align-items:flex-end;justify-content:center;text-align:center}
+.seat .n{position:absolute;top:2px;left:6px;font-size:12px;font-weight:700;color:var(--muted);opacity:.75}
+.seat .nm{font-weight:600;font-size:15px;line-height:1.15;overflow-wrap:anywhere;padding-top:12px}
+.seat.empty{border-style:dashed;background:transparent}
+.seat.blocked{border-style:dashed;border-color:var(--line);background:repeating-linear-gradient(45deg,transparent 0 8px,var(--chip) 8px 10px)}
+.seat .nodesk{color:var(--muted);font-weight:500;font-style:italic}
+#chartWrap.editing .seat{cursor:pointer}
+#chartWrap.editing .chart{outline:2px dashed var(--accent);outline-offset:6px;border-radius:8px}
+.seat.sel{outline:4px solid var(--gold);outline-offset:1px}
+.seat.at{border-color:var(--run);background:var(--run-bg)}
+.seat.done{border-color:var(--ok);background:var(--ok-bg)}
+.seat .stn{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-top:2px}
+.seat.at .stn{color:var(--run)} .seat.done .stn{color:var(--ok)}
+.chip .sn{font-size:13px;font-weight:700;color:var(--muted);margin-right:4px}
+.st .seatno{font-size:14px;font-weight:600;color:var(--muted)}
+#proj{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;flex-direction:column;padding:12px 18px calc(12px + env(safe-area-inset-bottom));overflow:hidden;height:100vh;height:100dvh}
+#proj.show{display:flex}
+#proj .ph{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+#proj .ph h2{margin:0;font-size:clamp(18px,2.6vw,36px);flex:1}
+#projChart{flex:1;min-height:0;display:flex;flex-direction:column}
+#proj .chart{flex:1;min-height:0;gap:clamp(4px,1vw,14px)}
+#proj .seat{min-height:0;min-width:0;overflow:hidden;align-items:center;border-width:3px;border-color:var(--ink);background:var(--card);padding:0 6px}
+#proj .seat.empty{border-color:var(--line);background:transparent}
+#proj .seat.blocked{border-color:var(--line);border-width:2px}
+#proj .seat.at{border-color:var(--run);background:var(--run-bg)}
+#proj .seat.done{border-color:var(--ok);background:var(--ok-bg)}
+#proj .seat .stn{display:block;font-size:.55em;font-weight:700;margin-top:.15em}
+#proj .seat.at .stn{color:var(--run)} #proj .seat.done .stn{color:var(--ok)}
+#proj.nocolor .seat.at,#proj.nocolor .seat.done{border-color:var(--ink);background:var(--card)}
+#proj.nocolor .seat .stn{display:none}
+#projLegend{display:none;gap:18px;justify-content:center;font-size:clamp(12px,1.3vw,20px);color:var(--muted);margin-top:4px}
+body.display #projLegend{display:flex}
+#proj.nocolor #projLegend{display:none}
+#projLegend span::before{content:"";display:inline-block;width:.9em;height:.9em;border-radius:3px;border:2px solid;vertical-align:-.1em;margin-right:6px}
+#projLegend .l1::before{border-color:var(--ink)} #projLegend .l2::before{border-color:var(--run);background:var(--run-bg)} #projLegend .l3::before{border-color:var(--ok);background:var(--ok-bg)}
+.dispOnly{display:none}
+#proj .ph h2{flex:1 1 0}
+#projClock{flex:0 0 auto;font-size:clamp(28px,5vw,80px);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em;line-height:1;padding:0 12px;white-space:nowrap}
+body.display #proj .ph{gap:16px}
+body.display .dispOnly{display:inline-flex;align-items:center}
+body.display > *:not(#proj){display:none !important}
+:fullscreen #proj .ph button{opacity:.2} :fullscreen #proj .ph button:hover{opacity:1}
+#proj .seat .n{font-size:clamp(12px,1.4vw,22px)}
+#proj .seat .nm{display:block;width:100%;font-size:var(--nm,24px);line-height:1.12;overflow-wrap:normal;word-break:normal;padding:clamp(12px,1.6vw,26px) 0 2px}
+#proj .wall{font-size:clamp(12px,1.3vw,20px);margin:4px 0;padding:3px}
+#printArea{display:none}
+@media print{
+  @page{size:letter;margin:0.5in}
+  body{background:#fff !important;color:#000;padding:0}
+  body > *{display:none !important}
+  #printArea{display:block !important;font:12pt/1.35 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#000}
+  #printArea h1{font-size:18pt;margin:0 0 8px}
+  #printArea .pchart{display:grid;gap:10px}
+  #printArea .pseat{border:2px solid #333;border-radius:8px;height:1.2in;position:relative;display:flex;align-items:flex-end;justify-content:center;text-align:center;padding:4px}
+  #printArea .pseat.empty{border-style:dashed;border-color:#aaa}
+  #printArea .pseat.blocked{border-style:dashed;border-color:#ccc;color:#999}
+  #printArea .pseat .n{position:absolute;top:3px;left:7px;font-weight:700;color:#999;font-size:14pt}
+  #printArea .pseat .nm{font-weight:600;font-size:12pt}
+  #printArea .pwall{text-align:center;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#555;border:2px solid #bbb;border-radius:8px;padding:5px;margin:6px 0;font-size:10pt}
+  #printArea .plist{page-break-before:always;columns:2;column-gap:0.5in}
+  #printArea .plist div{break-inside:avoid;padding:3px 0;border-bottom:1px solid #ddd;display:flex;justify-content:space-between}
+}
+.ver{max-width:1100px;margin:20px auto 0;text-align:center;font-size:11px;color:var(--muted);opacity:.85}
+</style>
+<script src="../../look/dark.js"></script>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1><span class="kicker">Honors Physics · Circuits</span>Lab Station Timer <span id="classLabel" style="font-weight:400;color:var(--muted)"></span></h1>
+  <div class="tools">
+    <button class="small" id="soundBtn" type="button">Sound: On</button>
+    <button class="small" id="layoutBtn" type="button">Layout: Auto</button>
+    <button class="small" id="themeBtn" type="button">Theme: Auto</button>
+    <select id="classSel" class="small" aria-label="Class"></select>
+    <button class="small" id="setupBtn" type="button">Class setup</button>
+  </div>
+</header>
+
+<div class="card summary">
+  <div class="stat"><b id="sAt">0</b>at stations</div>
+  <div class="stat"><b id="sOpen">6</b>open</div>
+  <div class="stat"><b id="sDone">0</b>done</div>
+  <div class="stat"><b id="sLeft">0</b>still to go</div>
+  <div class="grow"></div>
+  <div class="clock" id="clock" aria-label="Current time"></div>
+  <div class="grow"></div>
+  <div class="btns">
+    <button type="button" id="pauseAllBtn">Pause all</button>
+    <button class="primary" id="fillBtn" type="button">Fill open stations</button>
+  </div>
+</div>
+
+<p class="hint" id="hint"></p>
+
+<div class="grid" id="grid"></div>
+
+<div class="card seats" id="seatsCard">
+  <div class="bar2">
+    <h3>Seating chart</h3>
+    <div class="grow"></div>
+    <button class="small" id="shuffleBtn" type="button">Shuffle seats</button>
+    <button class="small" id="moveBtn" type="button">Move seats</button>
+    <button class="small" id="blockBtn" type="button">Missing desks</button>
+    <button class="small" id="projBtn" type="button">Project</button>
+    <button class="small" id="secondBtn" type="button">Second screen</button>
+    <button class="small" id="printBtn" type="button">Print</button>
+  </div>
+  <div id="chartWrap"></div>
+  <p class="help" id="seatHelp">Shuffle seats extended-time students (*) at random spots in the front row, mixed in with others, and they're first on the list to go. The projected and printed charts don't show who has extended time.</p>
+</div>
+
+<div class="card roster" id="roster"></div>
+
+<details class="how card">
+  <summary>How this works</summary>
+  <ol>
+    <li><b>Class setup</b> (once per class): type or paste names, one per line, and put a <b>*</b> before anyone with extended time (15 minutes). No names? Leave the box blank and set the class size; students show up as #1, #2, and so on.</li>
+    <li><b>First group:</b> tap <b>Fill open stations</b> (it sends the next students on the list), or tap names yourself.</li>
+    <li><b>Next student:</b> tap their name under "Not gone yet". They go to the next open station.</li>
+    <li>Each station counts down on its own. <b>Yellow</b> = 2 minutes left (give a heads-up). <b>Orange</b> = 30 seconds left (tell them to wrap up). <b>Red</b> = time: stop, unhook the meters, reset, back to seat.</li>
+    <li>When a student sits back down, tap <b>Back to seat</b>.</li>
+    <li><b>Something goes wrong?</b> <b>Pause</b> one station, or <b>Pause all</b>. <b>Adjust</b> sets the time left by hand (for example, if you switch devices and a student had 5 minutes left).</li>
+    <li><b>Second turns:</b> after everyone has gone once, tap a name under "Done" to send that student back for another try.</li>
+    <li><b>Seating chart:</b> <b>Shuffle seats</b> puts extended-time students at random spots in the front row (mixed in with others), then everyone else at random. The "Not gone yet" list and <b>Fill open stations</b> send extended-time students first, then follow seat order. <b>Project</b> shows a full-screen chart (no extended-time marks); <b>Print</b> gives the chart plus an alphabetical list.</li>
+    <li><b>Wrong station?</b> If a student sits down at a different station, tap <b>Adjust</b> on their card and pick the station they're really at (their timer keeps going; if someone's there, the two swap).</li>
+    <li><b>Second screen:</b> opens the seating chart in its own window. Drag it to your extended display and tap <b>Full screen</b>. It updates by itself: blue = at a station, green = done. <b>Colors</b> turns the color coding off.</li>
+    <li><b>Station numbers:</b> in <b>Class setup</b>, type the numbers that match the cards at each station (whiteboard side left to right, then window side), or tap <b>Shuffle</b> to mix them up for the day.</li>
+    <li><b>More than one class:</b> pick a period from the menu at the top, or choose <b>+ Add a class</b>. Each class keeps its own roster, seating chart and check-offs in this browser. Station numbers are shared by all classes. <b>Delete this class</b> is in Class setup.</li>
+    <li><b>Layout</b> switches the stations between Auto, Rows and Columns.</li>
+  </ol>
+  <p class="help">Names stay on this device only.</p>
+</details>
+</div>
+<footer class="ver">Lab Station Timer v2 · Version 2.4 · Updated Dec 18, 2026</footer>
+
+<!-- Send modal (from an open station) -->
+<div class="modal" id="sendModal" role="dialog" aria-modal="true" aria-labelledby="sendTitle">
+  <div class="sheet">
+    <h2 id="sendTitle">Send to Station 1</h2>
+    <div id="pickWrap">
+      <label>Who's going?</label>
+      <div class="pick" id="pickList"></div>
+    </div>
+    <label for="adhocName" id="adhocLabel">Or someone not on the list</label>
+    <input type="text" id="adhocName" autocomplete="off" placeholder="Type a name">
+    <label class="check"><input type="checkbox" id="extBox"> Extended time (<span id="extMinLbl">15</span> min)</label>
+    <div class="actions">
+      <button type="button" id="sendCancel">Cancel</button>
+      <button type="button" class="primary" id="sendGo">Start</button>
+    </div>
+  </div>
+</div>
+
+<!-- Adjust modal -->
+<div class="modal" id="adjModal" role="dialog" aria-modal="true" aria-labelledby="adjTitle">
+  <div class="sheet">
+    <h2 id="adjTitle">Station 1</h2>
+    <label>Time left</label>
+    <div class="timein"><input type="number" id="adjMin" min="0" max="60" inputmode="numeric" aria-label="Minutes"> : <input type="number" id="adjSec" min="0" max="59" inputmode="numeric" aria-label="Seconds"></div>
+    <div class="actions">
+      <button type="button" id="adjMinus">−1 min</button>
+      <button type="button" id="adjPlus">+1 min</button>
+    </div>
+    <div class="actions">
+      <button type="button" id="adjCancel">Cancel</button>
+      <button type="button" class="primary" id="adjSave">Set time</button>
+    </div>
+    <div class="actions">
+      <button type="button" class="danger" id="adjUndo">Sent by mistake: undo</button>
+    </div>
+    <label>Student went to a different station?</label>
+    <div class="pick" id="adjMove"></div>
+    <div class="actions" style="display:none">
+    </div>
+  </div>
+</div>
+
+<!-- Setup modal -->
+<div class="modal" id="setupModal" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+  <div class="sheet">
+    <h2 id="setupTitle">Class setup</h2>
+    <label for="labelIn">Class name or period (shows in the class menu)</label>
+    <input type="text" id="labelIn" placeholder="e.g. Period 7">
+    <label for="namesIn">Students, one per line (* = extended time)</label>
+    <textarea id="namesIn" placeholder="Ava M.&#10;*Ben T.&#10;Carla R."></textarea>
+    <p class="help">Saving a new list shuffles the seats automatically (extended time up front).</p>
+    <p class="help">No names? Leave this blank and set the class size below. Students will be numbered #1, #2, …</p>
+    <div class="nums">
+      <label>Class size<input type="number" id="sizeIn" min="0" max="40" inputmode="numeric"></label>
+      <label>Minutes<input type="number" id="stdIn" min="1" max="60" inputmode="numeric"></label>
+      <label>Extended<input type="number" id="extIn" min="1" max="60" inputmode="numeric"></label>
+    </div>
+    <div class="nums">
+      <label>Stations<input type="number" id="stIn" min="1" max="12" inputmode="numeric"></label>
+      <label>Seat rows<input type="number" id="rowsIn" min="1" max="10" inputmode="numeric"></label>
+      <label>Seats per row<input type="number" id="colsIn" min="1" max="10" inputmode="numeric"></label>
+    </div>
+    <label for="stLabelsIn">Station numbers or letters, in order (whiteboard side left to right, then window side)</label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input type="text" id="stLabelsIn" autocomplete="off" placeholder="1, 2, 3, 4, 5, 6" style="flex:1 1 200px">
+      <button type="button" id="stShuffleBtn">Shuffle</button>
+      <button type="button" id="stResetBtn">1–6</button>
+    </div>
+    <p class="help" id="stLabelsErr" style="display:none;color:var(--bad);font-weight:600"></p>
+    <p class="help">Change these to match the cards at each station: numbers or letters (for example, mix them up each day of finals). Separate with commas or spaces.</p>
+    <div class="actions">
+      <button type="button" id="setupCancel">Cancel</button>
+      <button type="button" class="primary" id="setupSave">Save</button>
+    </div>
+    <div class="actions">
+      <button type="button" class="danger" id="newClassBtn">Clear this class</button>
+      <button type="button" class="danger" id="delClassBtn">Delete this class</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm modal -->
+<div class="modal" id="confirmModal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <h2 id="confirmText">Are you sure?</h2>
+    <div class="actions">
+      <button type="button" id="confirmNo">Cancel</button>
+      <button type="button" id="confirmAlt" style="display:none">Other</button>
+      <button type="button" class="primary" id="confirmYes">Yes</button>
+    </div>
+  </div>
+</div>
+
+<div id="proj" role="dialog" aria-modal="true" aria-label="Projected seating chart">
+  <div class="ph"><h2 id="projTitle">Seating chart</h2><div class="dispOnly" id="projClock" aria-label="Current time"></div><button type="button" class="dispOnly" id="projColors">Colors: On</button><button type="button" class="dispOnly" id="projFull">Full screen</button><button type="button" id="projClose">Close</button></div>
+  <div id="projChart"></div>
+  <div id="projLegend"><span class="l1">Not gone yet</span><span class="l2">At a station</span><span class="l3">Done</span></div>
+</div>
+<div id="printArea"></div>
+<script>
+(function(){
+  "use strict";
+  var KEY = "ps-stationTimerV2.v1";
+  var DISPLAY = /[?&]display=1/.test(location.search);  // second-screen window: read-only view of the seating chart
+  var $ = function(id){ return document.getElementById(id); };
+  function store(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+  function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+
+  // ---------- state ----------
+  function blank(){ return { label:"", stations:6, std:10, ext:15, size:24, rows:5, cols:5, seats:[], blocked:[], sound:true, students:[], slots:[null,null,null,null,null,null], adhocN:0 }; }
+  // Every class (period) is stored in this browser: DB = { cur, order:[ids], data:{ id: classState } }.
+  // Room settings shared by all classes (today's station numbers) live separately in ROOM.
+  var CKEY = "ps-stationTimerV2.classes", RKEY = "ps-stationTimerV2.room";
+  function isState(o){ return o && Array.isArray(o.slots) && Array.isArray(o.students); }
+  function loadDB(){
+    var db = null; try{ db = JSON.parse(load(CKEY) || "null"); }catch(e){}
+    if(!db || !db.data || !Array.isArray(db.order) || !db.order.length){
+      db = { cur:"c1", order:["c1"], data:{} };
+      try{ var old = JSON.parse(load(KEY) || "null"); if(isState(old)) db.data.c1 = old; }catch(e){}  // bring over the single class saved before
+    }
+    if(db.order.indexOf(db.cur) < 0) db.cur = db.order[0];
+    return db;
+  }
+  var DB = loadDB(), S = null;
+  var ROOM = null; try{ ROOM = JSON.parse(load(RKEY) || "null"); }catch(e){}
+  if(!ROOM || typeof ROOM !== "object") ROOM = { stLabels: (DB.data[DB.cur] && DB.data[DB.cur].stLabels) || null };
+  function useClass(id){
+    DB.cur = id; var o = DB.data[id];
+    if(isState(o)) S = Object.assign(blank(), o);
+    else { S = blank(); setNumbered(S.size); assignSeats(); }
+  }
+  useClass(DB.cur);
+  function save(){ if(DISPLAY) return; DB.data[DB.cur] = S; store(CKEY, JSON.stringify(DB)); }
+  function saveRoom(){ if(DISPLAY) return; store(RKEY, JSON.stringify(ROOM)); }
+  function className(id, i){ var o = DB.data[id]; return (o && o.label) ? o.label : "Class " + (i + 1); }
+  function uid(){ return Math.random().toString(36).slice(2,9); }
+  function newStudent(o){ var st = Object.assign({ id:uid(), name:"", ext:false, status:"wait", turns:0 }, o); S.students.push(st); return st; }
+  function byId(id){ if(!id) return null; for(var i=0;i<S.students.length;i++) if(S.students[i].id===id) return S.students[i]; return null; }
+  function label(st){ if(!st) return "?"; if(st.name) return st.name; if(st.num) return "#" + st.num; return "Student"; }
+  function setNumbered(n){
+    // numbered roster #1..n; keep anyone who has a status; drop waiting extras
+    var keep = S.students.filter(function(s){ return s.num ? (s.num <= n || s.status !== "wait") : (s.adhoc && s.status !== "wait"); });
+    var have = {}; keep.forEach(function(s){ if(s.num) have[s.num] = true; });
+    S.students = keep;
+    for(var i=1;i<=n;i++) if(!have[i]) newStudent({ num:i });
+    S.students.sort(function(a,b){ return (a.num||999) - (b.num||999); });
+  }
+  function ensureSlots(){
+    var n = Math.max(1, Math.min(12, S.stations|0 || 6));
+    while(S.slots.length < n) S.slots.push(null);
+    while(S.slots.length > n && S.slots[S.slots.length-1] === null) S.slots.pop();
+  }
+  // ---------- seats ----------
+  function shuffled(a){ a = a.slice(); for(var i=a.length-1;i>0;i--){ var j = Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+  function assignSeats(){
+    var n = S.rows * S.cols, pool = S.students.filter(function(s){ return !s.adhoc; });
+    var ext = shuffled(pool.filter(function(s){ return s.ext; })), reg = shuffled(pool.filter(function(s){ return !s.ext; }));
+    // extended-time students go in random seats within the front row(s), mixed with others so they don't stand out
+    var avail = []; for(var a=0;a<n;a++) if(!isBlocked(a)) avail.push(a);
+    var frontN = 0; while(frontN < avail.length && (frontN < ext.length || (frontN > 0 && Math.floor(avail[frontN] / S.cols) === Math.floor(avail[frontN-1] / S.cols)))) frontN++;
+    var frontSeats = shuffled(avail.slice(0, frontN));
+    S.seats = []; for(var i=0;i<n;i++) S.seats.push(null);
+    ext.forEach(function(s, k){ if(k < frontSeats.length) S.seats[frontSeats[k]] = s.id; else reg.unshift(s); });
+    var r = 0; avail.forEach(function(j){ if(!S.seats[j] && r < reg.length) S.seats[j] = reg[r++].id; });
+  }
+  // station numbers can be relabeled (e.g. shuffled each day of finals); positions stay put
+  function stLabel(i){ var l = ROOM.stLabels && ROOM.stLabels[i]; return (l !== undefined && l !== null && String(l).trim() !== "") ? String(l).trim() : String(i+1); }
+  // history keeps the station NUMBER as it was on that day (not its spot in the room), so renumbering later doesn't rewrite it
+  function posOfLabel(l){ var u = String(l).toUpperCase(); for(var j=0;j<S.slots.length;j++) if(stLabel(j).toUpperCase() === u) return j; return -1; }
+  // station labels: commas or spaces between them; letters become capitals (a -> A) so they always match
+  function parseLabels(str){ return String(str).split(/[\s,]+/).filter(Boolean).map(function(x){ return x.slice(0, 6).toUpperCase(); }); }
+  function isBlocked(k){ return (S.blocked || []).indexOf(k) >= 0; }
+  function firstFreeSeat(){ for(var k=0;k<S.rows*S.cols;k++) if(!S.seats[k] && !isBlocked(k)) return k; return -1; }
+  function seatNo(st){ if(!st || !S.seats) return 0; var i = S.seats.indexOf(st.id); return i < 0 ? 0 : i + 1; }
+  function waiting(){
+    var w = S.students.filter(function(s){ return s.status==="wait"; });
+    // extended time first (in seat order), then everyone else in seat order
+    return w.map(function(s, i){ return { s:s, k:(s.ext ? 0 : 1000) + (seatNo(s) || 900 + i) }; }).sort(function(a,b){ return a.k - b.k; }).map(function(o){ return o.s; });
+  }
+  ensureSlots();
+
+  // ---------- theme / layout ----------
+  var theme = load("lp-theme") || "auto";
+  function applyTheme(){
+    if(theme === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", theme);
+    $("themeBtn").textContent = "Theme: " + theme.charAt(0).toUpperCase() + theme.slice(1);
+  }
+  $("themeBtn").addEventListener("click", function(){ var t=["auto","light","dark"]; theme = t[(t.indexOf(theme)+1)%3]; store("lp-theme", theme); applyTheme(); });
+  applyTheme();
+  var layout = load("ps-stationTimer.layout") || "auto", LN = {auto:"Auto", rows:"Rows", cols:"Columns"};
+  function applyLayout(){
+    if(layout === "auto") document.documentElement.removeAttribute("data-layout"); else document.documentElement.setAttribute("data-layout", layout);
+    $("layoutBtn").textContent = "Layout: " + LN[layout];
+  }
+  $("layoutBtn").addEventListener("click", function(){ var l=["auto","rows","cols"]; layout = l[(l.indexOf(layout)+1)%3]; store("ps-stationTimer.layout", layout); applyLayout(); });
+  applyLayout();
+
+  // ---------- sound + wake lock ----------
+  var actx = null;
+  function unlockAudio(){
+    if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+    if(actx && actx.state === "suspended"){ try{ actx.resume(); }catch(e){} }
+    requestWake();
+  }
+  function beep(times, freq){
+    if(!S.sound || !actx) return;
+    try{
+      for(var i=0;i<times;i++){
+        var t = actx.currentTime + i*0.35, o = actx.createOscillator(), g = actx.createGain();
+        o.type = "sine"; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t+0.02); g.gain.exponentialRampToValueAtTime(0.0001, t+0.28);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+0.3);
+      }
+    }catch(e){}
+  }
+  var wake = null;
+  function requestWake(){
+    try{
+      if(wake || !("wakeLock" in navigator) || document.visibilityState !== "visible") return;
+      navigator.wakeLock.request("screen").then(function(w){ wake = w; w.addEventListener("release", function(){ wake = null; }); }).catch(function(){});
+    }catch(e){}
+  }
+  function anyModal(){ return !!document.querySelector(".modal.show"); }
+  document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible"){ requestWake(); if(!anyModal()) render(); } });
+  document.addEventListener("pointerdown", unlockAudio, {passive:true});
+  $("soundBtn").addEventListener("click", function(){ S.sound = !S.sound; save(); renderTools(); if(S.sound){ unlockAudio(); beep(1,880); } });
+  function renderTools(){ $("soundBtn").textContent = "Sound: " + (S.sound ? "On" : "Off"); }
+
+  // ---------- timing ----------
+  var TWO = 120000, THIRTY = 30000;
+  function rem(slot, now){ return slot.paused != null ? slot.paused : slot.end - now; }
+  function setFlags(slot, r){ slot.w2 = r <= TWO; slot.w30 = r <= THIRTY; slot.w0 = r <= 0; }
+  function fmt(ms){
+    var neg = ms < 0; ms = Math.abs(ms);
+    var s = neg ? Math.floor(ms/1000) : Math.ceil(ms/1000), m = Math.floor(s/60); s = s%60;
+    return (neg ? "+" : "") + m + ":" + (s<10?"0":"") + s;
+  }
+  function stateOf(slot, r){
+    if(slot.paused != null) return "paused";
+    if(r <= 0) return "over"; if(r <= THIRTY) return "wrapup"; if(r <= TWO) return "warn"; return "run";
+  }
+  var MSG = {
+    run: function(slot){ return "Started " + new Date(slot.start).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}); },
+    warn: function(){ return "2 minutes left. Give a heads-up."; },
+    wrapup: function(){ return "30 seconds. Tell them to wrap up."; },
+    over: function(){ return "Time! Stop, unhook the meters, reset, back to seat."; },
+    paused: function(){ return "Paused"; }
+  };
+
+  // ---------- actions ----------
+  function openSlots(){ var a=[]; for(var i=0;i<S.slots.length;i++) if(!S.slots[i]) a.push(i); return a; }
+  function running(){ return S.slots.filter(Boolean); }
+  function allPaused(){ var r = running(); return r.length > 0 && r.every(function(s){ return s.paused != null; }); }
+  function sendTo(i, id){
+    var st = byId(id); if(!st || S.slots[i]) return false;
+    var full = (st.ext ? S.ext : S.std) * 60000, now = Date.now();
+    var slot = { sid:id, start:now, end:now+full, full:full, paused:null, prev:st.status, w2:false, w30:false, w0:false };
+    if(allPaused()) slot.paused = full; // stay paused with the others
+    S.slots[i] = slot; st.status = "at"; (st.hist = st.hist || []).push(stLabel(i)); save(); return true;
+  }
+  function sendNext(id){
+    var open = openSlots();
+    if(!open.length){ flashHint("All stations are full. Wait for one to open."); return; }
+    sendTo(open[0], id); render();
+  }
+  function backToSeat(i){
+    var slot = S.slots[i]; if(!slot) return; var st = byId(slot.sid);
+    if(st){ st.status = "done"; st.turns = (st.turns||0) + 1; st.used = Date.now() - slot.start; }
+    S.slots[i] = null; ensureSlots(); save(); render();
+  }
+  function undoSend(i){
+    var slot = S.slots[i]; if(!slot) return; var st = byId(slot.sid);
+    if(st){
+      if(st.adhoc && slot.prev === "wait") S.students = S.students.filter(function(x){ return x!==st; });
+      else { st.status = slot.prev || "wait"; if(st.hist && st.hist.length) st.hist.pop(); }
+    }
+    S.slots[i] = null; ensureSlots(); save(); render();
+  }
+  function togglePause(i){
+    var slot = S.slots[i]; if(!slot) return; var now = Date.now();
+    if(slot.paused != null){ slot.end = now + slot.paused; slot.paused = null; } else slot.paused = slot.end - now;
+    save(); render();
+  }
+  $("pauseAllBtn").addEventListener("click", function(){
+    var now = Date.now(), resume = allPaused();
+    running().forEach(function(s){
+      if(resume){ s.end = now + s.paused; s.paused = null; }
+      else if(s.paused == null) s.paused = s.end - now;
+    });
+    save(); render();
+  });
+  function setRemaining(i, ms){
+    var slot = S.slots[i]; if(!slot) return; var now = Date.now();
+    if(slot.paused != null) slot.paused = ms; else slot.end = now + ms;
+    slot.full = Math.max(slot.full, ms); setFlags(slot, ms); save(); render();
+  }
+  function fill(){
+    var open = openSlots(), w = waiting();
+    for(var k=0;k<open.length && k<w.length;k++) sendTo(open[k], w[k].id);
+    render();
+  }
+  $("fillBtn").addEventListener("click", fill);
+  function flashHint(t){ var h=$("hint"); h.textContent=t; h.className="hint show"; }
+
+  // ---------- render ----------
+  var grid = $("grid");
+  var ICON_WB = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 20l2-4M16 20l-2-4M6 13l4-4 3 3 4-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ICON_WIN = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v18M4 12h16" stroke="currentColor" stroke-width="2"/></svg>';
+  function esc(t){ return String(t).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+  function card(slot, i, now){
+    var n = i+1;
+    if(!slot) return '<div class="st open"><h2>Station '+esc(stLabel(i))+'</h2><button class="openbtn" data-act="send" data-i="'+i+'">+ Send a student</button></div>';
+    var st = byId(slot.sid), r = rem(slot, now), state = stateOf(slot, r);
+    var pct = Math.max(0, Math.min(100, 100*(1 - r/slot.full)));
+    return '<div class="st '+state+'" data-slot="'+i+'"><h2>Station '+esc(stLabel(i))+'</h2>'+
+      '<div class="who">'+esc(label(st))+(seatNo(st) ? ' <span class="seatno">· Seat '+seatNo(st)+'</span>' : '')+(st && st.ext ? ' <span class="badge">EXT '+S.ext+'</span>' : '')+'</div>'+
+      '<div class="time">'+fmt(r)+'</div>'+
+      '<div class="bar"><i style="width:'+pct.toFixed(1)+'%"></i></div>'+
+      '<div class="msg">'+MSG[state](slot)+'</div>'+
+      '<div class="row"><button class="small" data-act="pause" data-i="'+i+'">'+(slot.paused!=null?"Resume":"Pause")+'</button><button class="small" data-act="adj" data-i="'+i+'">Adjust</button></div>'+
+      '<button class="primary" data-act="back" data-i="'+i+'">Back to seat ✓</button></div>';
+  }
+
+  function render(){
+    ensureSlots();
+    var now = Date.now();
+    $("classLabel").textContent = S.label ? "· " + S.label : "";
+    var cards = S.slots.map(function(s, i){ return card(s, i, now); });
+    if(S.slots.length === 6){
+      grid.className = "grid six";
+      grid.innerHTML =
+        '<section class="grp wb"><h3>'+ICON_WB+'<span>Whiteboard side</span><small>Stations '+[0,1,2].map(stLabel).map(esc).join(", ")+'</small></h3><div class="g3">'+cards.slice(0,3).join("")+'</div></section>'+
+        '<section class="grp win"><h3>'+ICON_WIN+'<span>Window side</span><small>Stations '+[3,4,5].map(stLabel).map(esc).join(", ")+'</small></h3><div class="g3">'+cards.slice(3).join("")+'</div></section>';
+    } else { grid.className = "grid plain"; grid.innerHTML = cards.join(""); }
+    renderSummary(now);
+    renderRoster();
+    renderSeats();
+  }
+  function chartHTML(mode){ // mode: "card" | "proj" | "print"
+    var stationOf = {}; S.slots.forEach(function(s, i){ if(s) stationOf[s.sid] = i+1; });
+    var pre = mode === "print" ? "p" : "";
+    var cells = "";
+    for(var k=0;k<S.rows*S.cols;k++){
+      var st = byId(S.seats[k]);
+      var blocked = isBlocked(k);
+      var cls = pre + "seat" + (blocked ? " blocked" : (st ? "" : " empty")) + (mode === "card" && k === pickedSeat ? " sel" : "");
+      if((mode === "card" || mode === "display") && st) cls += st.status === "at" ? " at" : (st.status === "done" ? " done" : "");
+      var tag = (mode === "card" && st && st.hist && st.hist.length) ? '<span class="stn">' + (st.status === "at" ? "At " : "") + "St " + st.hist.map(String).map(esc).join(", ") + '</span>' : '';
+      if(mode === "display" && st){
+        var cur = 0; S.slots.forEach(function(s, i){ if(s && s.sid === st.id) cur = i+1; });
+        tag = st.status === "at" && cur ? '<span class="stn">Station ' + esc(stLabel(cur-1)) + '</span>' : (st.status === "done" ? '<span class="stn">✓</span>' : '');
+      }
+      var inner = blocked ? '<span class="nm nodesk">no desk</span>' : (st ? '<span class="nm">'+esc(label(st))+tag+'</span>' : '');
+      cells += '<div class="'+cls+'"'+(mode === "card" ? ' data-seat="'+k+'"' : '')+'><span class="n">'+(blocked ? "" : (k+1))+'</span>'+inner+'</div>';
+    }
+    var cls = mode === "print" ? "pchart" : "chart";
+    var rowsCss = (mode === "proj" || mode === "display") ? ";grid-template-rows:repeat("+S.rows+",1fr)" : "";
+    var wall = mode === "print" ? "pwall" : "wall";
+    return '<div class="'+wall+'">Front of room</div><div class="'+cls+'" style="grid-template-columns:repeat('+S.cols+',minmax(0,1fr))'+rowsCss+'">'+cells+'</div><div class="'+wall+'">Back of room · lab stations</div>';
+  }
+  function renderSeats(){
+    var seated = S.seats.filter(Boolean).length, extra = S.students.filter(function(s){ return !s.adhoc; }).length - seated;
+    $("moveBtn").classList.toggle("on", seatMode === "move"); $("moveBtn").textContent = seatMode === "move" ? "Done moving" : "Move seats";
+    $("blockBtn").classList.toggle("on", seatMode === "block"); $("blockBtn").textContent = seatMode === "block" ? "Done" : "Missing desks";
+    $("chartWrap").className = seatMode ? "editing" : "";
+    $("seatHelp").innerHTML = seatMode === "move" ? "<b>Moving:</b> tap a desk, then tap another desk to swap them (tap an empty desk to move a student there)."
+      : seatMode === "block" ? "<b>Missing desks:</b> tap a desk to mark it missing or broken (tap again to bring it back). A student sitting there moves to an open desk. Shuffle skips missing desks."
+      : "Shuffle seats extended-time students (*) at random spots in the front row, mixed in with others, and they're first on the list to go. The projected and printed charts don't show who has extended time.";
+    $("chartWrap").innerHTML = chartHTML("card") + (extra > 0 ? '<p class="hint show" style="margin-top:8px">' + extra + ' student' + (extra>1?"s don't":" doesn't") + ' have a seat. Add rows or seats per row in Class setup.</p>' : "");
+  }
+
+  function renderSummary(now){
+    var at = S.slots.filter(Boolean).length, open = S.slots.length - at;
+    var done = S.students.filter(function(s){ return s.turns > 0 && s.status !== "at"; }).length;
+    var left = waiting().length;
+    $("sAt").textContent = at; $("sOpen").textContent = open; $("sDone").textContent = done; $("sLeft").textContent = left;
+    var canFill = open > 0 && left > 0;
+    $("fillBtn").disabled = !canFill;
+    $("fillBtn").textContent = canFill ? "Fill open stations (" + Math.min(open, left) + ")" : "Fill open stations";
+    $("pauseAllBtn").style.display = at ? "" : "none";
+    $("pauseAllBtn").textContent = allPaused() ? "Resume all" : "Pause all";
+    $("pauseAllBtn").classList.toggle("on", allPaused());
+    var text = "";
+    if(allPaused()) text = "All stations are paused. Tap Resume all to continue.";
+    else if(left === 0 && done > 0 && at === 0) text = "Everyone has had a turn. Students who want a second try (or to finish up) can go back: tap their name under Done.";
+    else if(left === 0 && at > 0) text = "Everyone has had a turn or is at a station now. After this, tap a name under Done to give someone a second turn.";
+    else if(open > 0 && at > 0){
+      var soon = S.slots.filter(function(s){ return s && s.paused == null && rem(s, now) <= 180000; }).length;
+      if(open <= 2 && soon >= 2) text = open + " open now, and " + soon + " more free up within 3 minutes. Either send someone now, or wait and send a fresh group together.";
+      else text = open + " station" + (open>1?"s are":" is") + " open. Send the next student" + (open>1?"s":"") + " now.";
+    }
+    var h = $("hint"); h.textContent = text; h.className = "hint" + (text ? " show" : "");
+  }
+
+  function renderRoster(){
+    var r = $("roster");
+    if(!S.students.length){ r.innerHTML = '<h3 style="margin:0 0 6px;font-size:17px">Who has gone</h3><p class="help" style="margin:0">No students yet. Tap <b>Class setup</b> to add names or a class size.</p>'; return; }
+    var stationOf = {}; S.slots.forEach(function(s, i){ if(s) stationOf[s.sid] = i+1; });
+    var g = { wait:[], at:[], done:[] };
+    S.students.forEach(function(s){ g[s.status].push(s); });
+    g.wait = waiting();
+    function chips(list, cls){
+      if(!list.length) return '<p class="help" style="margin:0">None</p>';
+      return '<div class="chips">' + list.map(function(s){
+        var extra = s.ext ? ' <b style="color:var(--warn)">*</b>' : '';
+        var t = cls==="at" ?  ' <small>(St ' + esc(stLabel(stationOf[s.id]-1)) + ')</small>' : (cls==="done" && s.hist && s.hist.length ? ' <small>(St ' + s.hist.map(String).map(esc).join(", ") + ')</small>' : '');
+        var sn = seatNo(s) ? '<span class="sn">' + seatNo(s) + '</span>' : '';
+        return '<button class="chip '+cls+'" data-chip="'+s.id+'">'+sn+esc(label(s))+extra+t+'</button>';
+      }).join("") + '</div>';
+    }
+    r.innerHTML =
+      '<h3 style="margin:0 0 6px;font-size:17px">Not gone yet ('+g.wait.length+')</h3>'+chips(g.wait,"")+'<p class="help">Extended time first, then seat order. Tap a name to send them to the next open station. * = extended time.</p>'+
+      '<h3 style="margin:12px 0 6px;font-size:17px">At a station ('+g.at.length+')</h3>'+chips(g.at,"at")+
+      '<h3 style="margin:12px 0 6px;font-size:17px">Done ('+g.done.length+')</h3>'+chips(g.done,"done")+'<p class="help">Shows which station each student used. Tap a name to send them back (to the same station if it&#39;s open).</p>';
+  }
+
+  // live update (no re-render, so taps never land on a replaced button)
+  function live(now){
+    S.slots.forEach(function(slot, i){
+      if(!slot) return;
+      var el = grid.querySelector('[data-slot="'+i+'"]'); if(!el) return;
+      var r = rem(slot, now), state = stateOf(slot, r), flash = el.classList.contains("flash");
+      el.className = "st " + state + (flash ? " flash" : "");
+      el.querySelector(".time").textContent = fmt(r);
+      el.querySelector(".bar i").style.width = Math.max(0, Math.min(100, 100*(1 - r/slot.full))).toFixed(1) + "%";
+      el.querySelector(".msg").textContent = MSG[state](slot);
+    });
+    renderSummary(now);
+  }
+  function showClock(){ $("clock").textContent = new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit", second:"2-digit"}); }
+  function tick(){
+    var now = Date.now(), changed = false;
+    showClock();
+    S.slots.forEach(function(slot){
+      if(!slot || slot.paused != null) return;
+      var r = rem(slot, now);
+      if(r <= TWO && !slot.w2){ slot.w2 = true; changed = true; if(r > THIRTY) beep(1, 660); }
+      if(r <= THIRTY && !slot.w30){ slot.w30 = true; changed = true; if(r > 0) beep(2, 760); }
+      if(r <= 0 && !slot.w0){ slot.w0 = true; changed = true; beep(3, 880); }
+    });
+    if(changed) save();
+    live(now);
+  }
+
+  // ---------- events ----------
+  grid.addEventListener("click", function(e){
+    var b = e.target.closest("button[data-act]"); if(!b) return;
+    var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act");
+    if(act==="send") openSend(i);
+    else if(act==="back") backToSeat(i);
+    else if(act==="pause") togglePause(i);
+    else if(act==="adj") openAdj(i);
+  });
+  function showStation(id){
+    for(var i=0;i<S.slots.length;i++) if(S.slots[i] && S.slots[i].sid===id){
+      var el = grid.querySelector('[data-slot="'+i+'"]');
+      if(el){ el.scrollIntoView({behavior:"smooth", block:"center"}); el.classList.add("flash"); setTimeout(function(){ el.classList.remove("flash"); }, 1600); }
+    }
+  }
+  $("roster").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-chip]"); if(!b) return;
+    var st = byId(b.getAttribute("data-chip")); if(!st) return;
+    if(st.status === "wait") sendNext(st.id);
+    else if(st.status === "at") showStation(st.id);
+    else {
+      var ll = st.hist && st.hist.length ? String(st.hist[st.hist.length-1]) : "", pos = ll ? posOfLabel(ll) : -1, same = pos >= 0 && !S.slots[pos];
+      var msg = label(st) + (ll ? " was at Station " + ll + "." : " already had a turn.") +
+        (ll && pos >= 0 && !same ? " Station " + ll + " is busy right now." : "") + (ll && pos < 0 ? " No station is labeled " + ll + " right now." : "");
+      ask(msg, same ? "Send back to Station " + ll : "Send to next open station", function(){ if(same){ sendTo(pos, st.id); render(); } else sendNext(st.id); },
+        "Mark as not gone", function(){ st.status="wait"; st.turns=0; st.hist=[]; delete st.used; save(); render(); });
+    }
+  });
+
+  // seating chart buttons
+  var seatMode = "", pickedSeat = -1;
+  $("moveBtn").addEventListener("click", function(){ seatMode = seatMode === "move" ? "" : "move"; pickedSeat = -1; renderSeats(); });
+  $("blockBtn").addEventListener("click", function(){ seatMode = seatMode === "block" ? "" : "block"; pickedSeat = -1; renderSeats(); });
+  $("chartWrap").addEventListener("click", function(e){
+    var d = e.target.closest("[data-seat]"); if(!d || !seatMode) return;
+    var k = +d.getAttribute("data-seat");
+    if(seatMode === "block"){
+      if(isBlocked(k)){ S.blocked = S.blocked.filter(function(x){ return x !== k; }); }
+      else {
+        var id = S.seats[k]; S.seats[k] = null; S.blocked = (S.blocked || []).concat([k]);
+        if(id){ var f = firstFreeSeat(); if(f >= 0) S.seats[f] = id; else flashHint("No open desk left for " + label(byId(id)) + ". Add a row in Class setup or un-mark a desk."); }
+      }
+      save(); render(); return;
+    }
+    // move mode
+    if(isBlocked(k)){ flashHint("That desk is marked missing. Use Missing desks to bring it back."); return; }
+    if(pickedSeat < 0){ if(!S.seats[k]){ return; } pickedSeat = k; renderSeats(); return; }
+    if(pickedSeat === k){ pickedSeat = -1; renderSeats(); return; }
+    var t = S.seats[k]; S.seats[k] = S.seats[pickedSeat]; S.seats[pickedSeat] = t; pickedSeat = -1;
+    save(); render();
+  });
+  $("shuffleBtn").addEventListener("click", function(){
+    var started = S.students.some(function(s){ return s.status !== "wait"; });
+    ask(started ? "Shuffle seats? Students who already went stay checked off." : "Shuffle seats? Extended-time students go in the front row.", "Shuffle", function(){ assignSeats(); save(); render(); });
+  });
+  $("projBtn").addEventListener("click", function(){
+    $("projTitle").textContent = "Seating chart" + (S.label ? " · " + S.label : "");
+    $("projChart").innerHTML = chartHTML("proj");
+    $("proj").classList.add("show");
+    fitProj(); setTimeout(fitProj, 300);
+    try{ var el = document.documentElement; if(el.requestFullscreen) el.requestFullscreen().catch(function(){}); }catch(e){}
+  });
+  // pick the largest font size (same for every desk) where every name fits its desk
+  function fitProj(){
+    var box = $("projChart"), nms = box.querySelectorAll(".seat .nm"); if(!nms.length) return;
+    function fits(sz){
+      box.style.setProperty("--nm", sz + "px");
+      for(var i=0;i<nms.length;i++){
+        var nm = nms[i], seat = nm.parentElement;
+        if(nm.scrollWidth > nm.clientWidth + 1 || nm.offsetHeight > seat.clientHeight) return false;
+      }
+      return true;
+    }
+    var lo = 8, hi = 120;
+    for(var k=0;k<14;k++){ var mid = (lo + hi) / 2; if(fits(mid)) lo = mid; else hi = mid; }
+    box.style.setProperty("--nm", Math.floor(lo) + "px");
+  }
+  var fitTimer = null;
+  function refit(){ if(!$("proj").classList.contains("show")) return; clearTimeout(fitTimer); fitTimer = setTimeout(fitProj, 60); }
+  window.addEventListener("resize", refit);
+  document.addEventListener("fullscreenchange", refit);
+  function closeProj(){ $("proj").classList.remove("show"); try{ if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function(){}); }catch(e){} }
+  $("projClose").addEventListener("click", closeProj);
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && $("proj").classList.contains("show")) closeProj(); });
+  $("printBtn").addEventListener("click", function(){
+    var list = S.seats.map(function(id, i){ var st = byId(id); return st ? { n: label(st), seat: i+1 } : null; }).filter(Boolean)
+      .sort(function(a,b){ return a.n.localeCompare(b.n, undefined, {sensitivity:"base"}); });
+    var title = "Seating chart" + (S.label ? " · " + S.label : "");
+    $("printArea").innerHTML = '<h1>' + esc(title) + '</h1>' + chartHTML("print") +
+      '<div class="plist"><h1 style="column-span:all">' + esc(title) + ' · by name</h1>' + list.map(function(o){ return '<div><span>' + esc(o.n) + '</span><b>Seat ' + o.seat + '</b></div>'; }).join("") + '</div>';
+    window.print();
+  });
+
+  // send modal
+  var sendIdx = 0, picked = null;
+  function openSend(i){
+    sendIdx = i; picked = null;
+    $("sendTitle").textContent = "Send to Station " + stLabel(i);
+    $("adhocName").value = ""; $("extBox").checked = false; $("extMinLbl").textContent = S.ext;
+    var w = waiting();
+    $("pickWrap").style.display = w.length ? "" : "none";
+    $("adhocLabel").textContent = w.length ? "Or someone not on the list" : "Name (optional)";
+    $("pickList").innerHTML = w.map(function(s){ return '<button class="chip" data-id="'+s.id+'">'+esc(label(s))+(s.ext?' <b style="color:var(--warn)">*</b>':'')+'</button>'; }).join("");
+    $("sendModal").classList.add("show");
+  }
+  $("pickList").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-id]"); if(!b) return;
+    picked = b.getAttribute("data-id");
+    Array.prototype.forEach.call($("pickList").children, function(c){ c.classList.toggle("sel", c===b); });
+    var st = byId(picked); $("extBox").checked = !!(st && st.ext); $("adhocName").value = "";
+  });
+  $("adhocName").addEventListener("input", function(){ if(this.value){ picked = null; Array.prototype.forEach.call($("pickList").children, function(c){ c.classList.remove("sel"); }); } });
+  $("sendCancel").addEventListener("click", function(){ $("sendModal").classList.remove("show"); });
+  $("sendGo").addEventListener("click", function(){
+    var id = picked;
+    if(id){ var st = byId(id); if(st) st.ext = $("extBox").checked; }
+    else { S.adhocN++; id = newStudent({ name: $("adhocName").value.trim() || ("Student " + S.adhocN), ext: $("extBox").checked, adhoc:true }).id; }
+    $("sendModal").classList.remove("show");
+    sendTo(sendIdx, id); render();
+  });
+
+  // adjust modal
+  var adjIdx = 0;
+  function fillAdj(ms){ ms = Math.max(0, ms); var s = Math.ceil(ms/1000); $("adjMin").value = Math.floor(s/60); $("adjSec").value = s%60; }
+  function readAdj(){ var m = parseInt($("adjMin").value,10)||0, s = parseInt($("adjSec").value,10)||0; return Math.max(0, Math.min(60, m))*60000 + Math.max(0, Math.min(59, s))*1000; }
+  function moveStation(i, j){
+    var a = S.slots[i], b = S.slots[j]; S.slots[i] = b; S.slots[j] = a;
+    [[a, j], [b, i]].forEach(function(p){ if(!p[0]) return; var st = byId(p[0].sid); if(st && st.hist && st.hist.length) st.hist[st.hist.length-1] = stLabel(p[1]); });
+    save(); render();
+  }
+  $("adjMove").addEventListener("click", function(e){
+    var b = e.target.closest("[data-to]"); if(!b) return;
+    $("adjModal").classList.remove("show"); moveStation(adjIdx, +b.getAttribute("data-to"));
+  });
+  function openAdj(i){
+    adjIdx = i; var slot = S.slots[i]; if(!slot) return;
+    $("adjTitle").textContent = "Station " + stLabel(i) + " · " + label(byId(slot.sid));
+    fillAdj(rem(slot, Date.now()));
+    var opts = "";
+    for(var j=0;j<S.slots.length;j++){ if(j === i) continue; var o = S.slots[j];
+      opts += '<button class="chip" data-to="'+j+'">Station '+esc(stLabel(j))+(o ? ' <small>(swap with '+esc(label(byId(o.sid)))+')</small>' : '')+'</button>'; }
+    $("adjMove").innerHTML = opts;
+    $("adjModal").classList.add("show");
+  }
+  $("adjMinus").addEventListener("click", function(){ fillAdj(readAdj() - 60000); });
+  $("adjPlus").addEventListener("click", function(){ fillAdj(readAdj() + 60000); });
+  $("adjCancel").addEventListener("click", function(){ $("adjModal").classList.remove("show"); });
+  $("adjSave").addEventListener("click", function(){ $("adjModal").classList.remove("show"); setRemaining(adjIdx, readAdj()); });
+  $("adjUndo").addEventListener("click", function(){ $("adjModal").classList.remove("show"); undoSend(adjIdx); });
+
+  // class picker
+  function renderClassSel(){
+    var sel = $("classSel");
+    sel.innerHTML = DB.order.map(function(id, i){ return '<option value="'+id+'"'+(id === DB.cur ? " selected" : "")+'>'+esc(className(id, i))+'</option>'; }).join("") +
+      '<option value="__new">+ Add a class</option>';
+  }
+  function switchClass(id){
+    save(); useClass(id); seatMode = ""; pickedSeat = -1; save(); renderClassSel(); render();
+  }
+  $("classSel").addEventListener("change", function(){
+    var v = this.value;
+    if(v === "__new"){
+      var n = 1; while(DB.data["c" + n] !== undefined || DB.order.indexOf("c" + n) >= 0) n++;
+      var id = "c" + n, base = { stations:S.stations, std:S.std, ext:S.ext, size:S.size, sound:S.sound, rows:S.rows, cols:S.cols };
+      save(); DB.order.push(id); DB.cur = id;
+      S = Object.assign(blank(), base); S.label = "Class " + DB.order.length; S.slots = []; setNumbered(S.size); assignSeats(); ensureSlots();
+      seatMode = ""; pickedSeat = -1; save(); renderClassSel(); render(); openSetup();
+    } else if(v !== DB.cur) switchClass(v);
+  });
+  $("delClassBtn").addEventListener("click", function(){
+    if(DB.order.length < 2){ $("setupModal").classList.remove("show"); flashHint("This is your only class. Use Clear this class instead."); return; }
+    var name = className(DB.cur, DB.order.indexOf(DB.cur));
+    ask("Delete " + name + " from this browser? Its roster, seating chart and check-offs will be gone.", "Delete class", function(){
+      var gone = DB.cur; DB.order = DB.order.filter(function(x){ return x !== gone; }); delete DB.data[gone];
+      useClass(DB.order[0]); seatMode = ""; pickedSeat = -1; save(); $("setupModal").classList.remove("show"); renderClassSel(); render();
+    });
+  });
+
+  // setup modal
+  function clampInt(v, lo, hi, d){ v = parseInt(v, 10); if(isNaN(v)) return d; return Math.max(lo, Math.min(hi, v)); }
+  function openSetup(){
+    $("stLabelsErr").style.display = "none";
+    $("labelIn").value = S.label;
+    $("namesIn").value = S.students.filter(function(s){ return s.name && !s.adhoc; }).map(function(s){ return (s.ext?"*":"") + s.name; }).join("\n");
+    $("sizeIn").value = S.size; $("rowsIn").value = S.rows; $("colsIn").value = S.cols; $("stIn").value = S.stations; $("stLabelsIn").value = S.slots.map(function(_, i){ return stLabel(i); }).join(", "); $("stdIn").value = S.std; $("extIn").value = S.ext;
+    $("setupModal").classList.add("show");
+  }
+  $("setupBtn").addEventListener("click", openSetup);
+  function curLabels(){ var n = clampInt($("stIn").value, 1, 12, 6), labs = parseLabels($("stLabelsIn").value); var out = []; for(var i=0;i<n;i++) out.push(labs[i] || String(i+1)); return out; }
+  $("stShuffleBtn").addEventListener("click", function(){
+    var labs = curLabels(), before = labs.join(","), tries = 0;
+    do { labs = shuffled(labs); tries++; } while(labs.join(",") === before && labs.length > 1 && tries < 10);
+    $("stLabelsIn").value = labs.join(", ");
+  });
+  $("stResetBtn").addEventListener("click", function(){ var n = clampInt($("stIn").value, 1, 12, 6), a = []; for(var i=1;i<=n;i++) a.push(i); $("stLabelsIn").value = a.join(", "); });
+  $("setupCancel").addEventListener("click", function(){ $("setupModal").classList.remove("show"); });
+  $("setupSave").addEventListener("click", function(){
+    var nSt = clampInt($("stIn").value, 1, 12, 6), labs = parseLabels($("stLabelsIn").value), newLabs = [];
+    for(var li=0; li<nSt; li++) newLabs.push(labs[li] || String(li+1));
+    var dupe = newLabs.filter(function(x, k){ return newLabs.indexOf(x) !== k; });
+    if(dupe.length){ $("stLabelsErr").textContent = "Two stations can't share a label (" + dupe[0] + " is used twice). Fix that, then save."; $("stLabelsErr").style.display = ""; $("stLabelsIn").focus(); return; }
+    $("stLabelsErr").style.display = "none";
+    S.label = $("labelIn").value.trim();
+    S.size = clampInt($("sizeIn").value, 0, 40, 24);
+    S.stations = nSt;
+    ROOM.stLabels = newLabs; saveRoom();
+    var oldRows = S.rows, oldCols = S.cols;
+    S.rows = clampInt($("rowsIn").value, 1, 10, 5); S.cols = clampInt($("colsIn").value, 1, 10, 5);
+    var beforeIds = S.students.map(function(s){ return s.id; }).join(",");
+    S.std = clampInt($("stdIn").value, 1, 60, 10);
+    S.ext = clampInt($("extIn").value, 1, 60, 15);
+    var lines = $("namesIn").value.split(/\r?\n/).map(function(l){ return l.trim(); }).filter(Boolean);
+    if(lines.length){
+      var old = {}; S.students.forEach(function(s){ if(s.name && !s.adhoc) old[s.name.toLowerCase()] = s; });
+      var next = lines.map(function(l){
+        var ext = /^\*/.test(l), name = l.replace(/^\*+\s*/, ""), prev = old[name.toLowerCase()];
+        if(prev){ prev.ext = ext; return prev; }
+        return { id:uid(), name:name, ext:ext, status:"wait", turns:0 };
+      });
+      // keep anyone not on the new list who is at a station or already went
+      S.students.forEach(function(s){ if(next.indexOf(s) < 0 && s.status !== "wait") next.push(s); });
+      S.students = next;
+    } else {
+      S.students = S.students.filter(function(s){ return !(s.name && !s.adhoc && s.status === "wait"); });
+      setNumbered(S.size);
+    }
+    var afterIds = S.students.map(function(s){ return s.id; }).join(",");
+    if(oldRows !== S.rows || oldCols !== S.cols) S.blocked = [];
+    if(afterIds !== beforeIds || oldRows !== S.rows || oldCols !== S.cols || !S.seats.some(Boolean)) assignSeats();
+    ensureSlots(); save();
+    $("setupModal").classList.remove("show");
+    renderClassSel(); render();
+  });
+  $("newClassBtn").addEventListener("click", function(){
+    ask("Clear this class's names, seating chart, timers and check-offs? Other classes aren't affected.", "Clear this class", function(){
+      var keep = { label:S.label, stations:S.stations, std:S.std, ext:S.ext, size:S.size, sound:S.sound, rows:S.rows, cols:S.cols, blocked:S.blocked };
+      S = Object.assign(blank(), keep); S.slots = []; setNumbered(S.size); assignSeats(); ensureSlots(); save();
+      $("setupModal").classList.remove("show"); renderClassSel(); render();
+    });
+  });
+
+  // confirm modal (yes + optional second choice)
+  var yesFn = null, altFn = null;
+  function ask(text, yesLabel, yes, altLabel, alt){
+    $("confirmText").textContent = text; $("confirmYes").textContent = yesLabel || "Yes"; yesFn = yes; altFn = alt || null;
+    $("confirmAlt").style.display = alt ? "" : "none"; if(alt) $("confirmAlt").textContent = altLabel;
+    $("confirmModal").classList.add("show");
+  }
+  function closeAsk(){ $("confirmModal").classList.remove("show"); }
+  $("confirmNo").addEventListener("click", function(){ closeAsk(); yesFn = altFn = null; });
+  $("confirmYes").addEventListener("click", function(){ closeAsk(); var f = yesFn; yesFn = altFn = null; if(f) f(); });
+  $("confirmAlt").addEventListener("click", function(){ closeAsk(); var f = altFn; yesFn = altFn = null; if(f) f(); });
+
+  $("secondBtn").addEventListener("click", function(){
+    var w = null;
+    try{ w = window.open(location.pathname + "?display=1", "seatDisplay", "popup=yes,width=1200,height=800"); }catch(e){}
+    if(!w) flashHint("Your browser blocked the second-screen window. Allow pop-ups for this site, then try again.");
+    else try{ w.focus(); }catch(e){}
+  });
+
+  function renderDisplay(){
+    $("projTitle").textContent = "Seating chart" + (S.label ? " · " + S.label : "");
+    $("projChart").innerHTML = chartHTML("display");
+    fitProj();
+  }
+  function initDisplay(){
+    document.body.classList.add("display");
+    document.title = "Seating chart (second screen)";
+    $("proj").classList.add("show");
+    var colors = load("ps-stationTimerV2.dispColors") !== "off";
+    function applyColors(){ $("proj").classList.toggle("nocolor", !colors); $("projColors").textContent = "Colors: " + (colors ? "On" : "Off"); fitProj(); }
+    $("projColors").addEventListener("click", function(){ colors = !colors; store("ps-stationTimerV2.dispColors", colors ? "on" : "off"); applyColors(); });
+    $("projFull").addEventListener("click", function(){ try{ var el = document.documentElement; if(document.fullscreenElement) document.exitFullscreen(); else if(el.requestFullscreen) el.requestFullscreen().catch(function(){}); }catch(e){} });
+    $("projClose").addEventListener("click", function(){ window.close(); });
+    function reload(){
+      try{
+        var raw = (load(CKEY) || "") + "|" + (load(RKEY) || "");
+        if(raw !== reload.raw){ reload.raw = raw; DB = loadDB(); try{ ROOM = JSON.parse(load(RKEY) || "null") || ROOM; }catch(e){} useClass(DB.cur); renderDisplay(); }
+      }catch(e){}
+    }
+    window.addEventListener("storage", function(e){ if(e.key === CKEY || e.key === RKEY) reload(); });
+    setInterval(reload, 2000);  // backup in case a storage event is missed
+    function tickClock(){ $("projClock").textContent = new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit", second:"2-digit"}); }
+    tickClock(); setInterval(tickClock, 1000);
+    applyColors(); renderDisplay(); reload();
+  }
+
+  if(DISPLAY){ initDisplay(); }
+  else { save(); renderClassSel(); renderTools(); render(); showClock(); setInterval(tick, 1000); }
+})();
+</script>
+
+</body>
+</html>

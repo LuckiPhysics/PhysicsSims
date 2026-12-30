@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mini-Lesson 2: Rotational Equations and Graphs</title>
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --ink: #172033; --muted: #5a6478; --line: #d9deea;
+    --accent: #2563eb; --accent-ink: #ffffff; --accent-soft: #e6eefe;
+    --good: #15803d; --good-soft: #e4f6ea; --bad: #b42318; --bad-soft: #fde8e6;
+    --note: #b45309; --note-soft: #fff4e0; --cartA: #2563eb; --cartB: #dc2626; --track: #9aa3b5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f172a; --card: #1e293b; --ink: #e8edf6; --muted: #9aa6bc; --line: #334155;
+      --accent: #60a5fa; --accent-ink: #0b1220; --accent-soft: #1e3a5f;
+      --good: #4ade80; --good-soft: #14321f; --bad: #f87171; --bad-soft: #3b1717;
+      --note: #fbbf24; --note-soft: #3a2a0c; --cartA: #60a5fa; --cartB: #f87171; --track: #64748b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f172a; --card: #1e293b; --ink: #e8edf6; --muted: #9aa6bc; --line: #334155;
+    --accent: #60a5fa; --accent-ink: #0b1220; --accent-soft: #1e3a5f;
+    --good: #4ade80; --good-soft: #14321f; --bad: #f87171; --bad-soft: #3b1717;
+    --note: #fbbf24; --note-soft: #3a2a0c; --cartA: #60a5fa; --cartB: #f87171; --track: #64748b;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 19px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: pointer; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .kicker { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .theme-btn { min-height: 48px; min-width: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 15px; }
+  .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0 4px; }
+  .progress > div { height: 100%; background: var(--accent); width: 0; transition: width .25s; }
+  .stepcount { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; margin-bottom: 16px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 24px; line-height: 1.25; margin: 0 0 12px; }
+  p { margin: 0 0 14px; }
+  .muted { color: var(--muted); }
+  .notes-tag { display: inline-block; font-size: 14px; font-weight: 700; color: var(--note); background: var(--note-soft); border-radius: 8px; padding: 4px 10px; margin-bottom: 10px; }
+  .notes-box { border-left: 5px solid var(--note); background: var(--note-soft); border-radius: 10px; padding: 12px 14px; margin: 14px 0; }
+  .eq { font-size: 34px; font-weight: 800; text-align: center; margin: 10px 0 6px; letter-spacing: .02em; }
+  .big-btn { display: block; width: 100%; min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 12px 16px; text-align: left; margin: 10px 0; font-size: 19px; }
+  .big-btn.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .big-btn.right { border-color: var(--good); background: var(--good-soft); }
+  .big-btn.wrong { border-color: var(--bad); background: var(--bad-soft); }
+  .primary { min-height: 56px; border-radius: 14px; border: none; background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 0 22px; font-size: 19px; }
+  .primary:disabled { opacity: .4; }
+  .ghost { min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 20px; font-weight: 600; }
+  .feedback { border-radius: 12px; padding: 12px 14px; margin-top: 12px; display: none; }
+  .feedback.show { display: block; }
+  .feedback.good { background: var(--good-soft); border: 1px solid var(--good); }
+  .feedback.bad { background: var(--bad-soft); border: 1px solid var(--bad); }
+  .reveal { display: none; }
+  .reveal.show { display: block; animation: fade .25s; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .step-line { border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 12px; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { fill: var(--ink); font-family: inherit; }
+  .slider-row { margin: 16px 0; }
+  .slider-row label { display: flex; justify-content: space-between; font-weight: 600; }
+  input[type=range] { width: 100%; height: 44px; -webkit-appearance: none; appearance: none; background: transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height: 8px; background: var(--line); border-radius: 99px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); margin-top: -14px; border: 3px solid var(--card); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  input[type=range]::-moz-range-track { height: 8px; background: var(--line); border-radius: 99px; }
+  input[type=range]::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); border: 3px solid var(--card); }
+  .readout { text-align: center; font-size: 24px; font-weight: 800; margin-top: 6px; }
+  .num-row { display: flex; gap: 10px; align-items: stretch; margin: 12px 0; }
+  .sign-btn { min-width: 64px; min-height: 60px; border-radius: 14px; border: 2px solid var(--accent); background: var(--accent-soft); font-size: 28px; font-weight: 800; }
+  .num-input { flex: 1; min-height: 60px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 14px; font-size: 24px; min-width: 0; }
+  .units { align-self: center; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .text-input { width: 100%; min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 12px 14px; font-size: 20px; }
+  textarea.text-input { min-height: 90px; resize: vertical; }
+  table.wx { width: 100%; border-collapse: collapse; font-size: 17px; margin: 8px 0; }
+  table.wx th, table.wx td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; }
+  nav.bottom {
+    position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  nav.bottom .inner { max-width: 720px; margin: 0 auto; display: flex; gap: 12px; }
+  nav.bottom .ghost { flex: 0 0 auto; }
+  nav.bottom .primary { flex: 1; }
+  .hint { font-size: 16px; color: var(--muted); margin-top: 8px; }
+  /* Results card */
+  .results { border: 3px solid var(--accent); }
+  .results h2 { margin-bottom: 4px; }
+  .res-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .res-row:last-child { border-bottom: none; }
+  .badge { font-weight: 700; white-space: nowrap; }
+  .badge.g { color: var(--good); } .badge.y { color: var(--note); } .badge.r { color: var(--bad); }
+  .score-big { font-size: 44px; font-weight: 800; color: var(--accent); line-height: 1; }
+  .check-row { display: flex; gap: 12px; align-items: center; min-height: 56px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 14px; margin: 10px 0; background: var(--card); width: 100%; text-align: left; }
+  .check-row .box { width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--accent); flex: 0 0 auto; display: grid; place-items: center; font-weight: 800; }
+  .check-row.on .box { background: var(--accent); color: var(--accent-ink); }
+  .shot-tip { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-size: 17px; }
+  section.step { display: none; }
+  section.step.active { display: block; }
+  .back-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: none; font-weight: 600; font-size: 16px; }
+  /* Teacher view (?teacher): every part at once, answers shown */
+  .teacher-banner { display: none; background: var(--note-soft); border: 2px solid var(--note); border-radius: 14px; padding: 14px 16px; margin: 8px 0 16px; font-size: 17px; }
+  .teacher-banner a { color: var(--accent); font-weight: 700; }
+  .part-label { display: none; font-size: 14px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 26px 0 8px; }
+  .teacher-note { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 16px; }
+  .teacher-note ul { margin: 6px 0 0; padding-left: 20px; }
+  body.teacher { padding-bottom: 32px; }
+  body.teacher section.step { display: block; }
+  body.teacher .teacher-banner, body.teacher .part-label { display: block; }
+  body.teacher nav.bottom, body.teacher .progress, body.teacher .stepcount, body.teacher #dirReveal, body.teacher #wxNext { display: none !important; }
+  /* ---- School theme: maroon & gold accents (sample C) ---- */
+  :root, :root[data-theme="light"] { --accent: #7a1f2e; --accent-soft: #f6e9eb; --accent-ink: #ffffff; --gold: #e8bf55; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --accent: #c05467; --accent-soft: #3b1a21; --accent-ink: #ffffff; }
+  }
+  :root[data-theme="dark"] { --accent: #c05467; --accent-soft: #3b1a21; --accent-ink: #ffffff; }
+  .card { border-top: 5px solid var(--gold); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .back-link, :root:not([data-theme="light"]) .score-big, :root:not([data-theme="light"]) .teacher-banner a { color: #e6a3ae; } }
+  :root[data-theme="dark"] .back-link, :root[data-theme="dark"] .score-big, :root[data-theme="dark"] .teacher-banner a { color: #e6a3ae; }
+  /* ML2: Rotational Equations and Graphs */
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+  .chip { flex: 1 1 auto; min-height: 52px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 14px; font-weight: 700; font-size: 17px; }
+  .chip.on { border-color: var(--accent); background: var(--accent-soft); }
+  .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; text-align: center; }
+  .trio div { border: 1px solid var(--line); border-radius: 12px; padding: 8px 4px; }
+  .trio b { display: block; font-size: 24px; line-height: 1.2; }
+  .trio span { font-size: 15px; color: var(--muted); }
+  .conv { font-size: 18px; text-align: center; border: 1px solid var(--line); border-radius: 12px; padding: 12px 8px; margin: 12px 0; line-height: 1.7; }
+  .conv s { text-decoration-color: var(--bad); text-decoration-thickness: 2px; }
+  .w { color: var(--cartA); font-weight: 800; } .al { color: var(--cartB); font-weight: 800; }
+  svg text.w { fill: var(--cartA); } svg text.al { fill: var(--cartB); }
+  .tlabel { font-weight: 700; margin: 14px 0 0; }
+  footer.ver { text-align: center; font-size: 11px; color: var(--muted); margin: 24px 0 8px; }
+  .th { color: var(--note); font-weight: 800; } svg text.th { fill: var(--note); }
+  .swap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; text-align: center; }
+  .swap div { border: 1px solid var(--line); border-radius: 12px; padding: 8px 2px; font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .swap span { display: block; font-size: 15px; font-weight: 500; color: var(--muted); }
+  table.twin { width: 100%; border-collapse: collapse; font-size: 18px; margin: 10px 0; }
+  .twin th, .twin td { border-bottom: 1px solid var(--line); padding: 10px 4px; text-align: left; } .twin td:last-child { font-weight: 800; }
+  .slider-row output { font-weight: 800; white-space: nowrap; }
+  svg text.halo { paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
+  @media (max-width: 480px) { table.twin { font-size: 16px; } svg text.halo, svg text.ax { font-size: 24px; } }
+  .big-btn.peek { border-color: var(--note); border-style: dashed; }
+  .feedback.why { background: var(--card); border: 2px dashed var(--note); color: var(--ink); }
+  .why-h { display: block; font-size: 15px; font-weight: 800; color: var(--note); } .why-f { display: block; font-size: 15px; margin-top: 8px; opacity: .85; }
+  .hint-step { border-left: 5px solid var(--note); background: var(--card); border-radius: 0 12px 12px 0; box-shadow: inset 0 0 0 1px var(--line); padding: 12px 14px; margin-top: 10px; } .hint-step strong:first-child { color: var(--note); margin-right: 6px; }
+  .left { font-weight: 700; white-space: nowrap; }
+</style>
+<script src="../../look/dark.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back-link" href="index.html">← Unit 5: Torque and Rotational Dynamics</a>
+  <div class="teacher-banner">
+    <strong>Teacher view.</strong> Every part is shown at once, with correct answers highlighted and the feedback students get for each wrong answer.
+    Students use the <a href="ml2-rotational-equations.html">regular lesson link</a>. · <a href="ml2-rotational-equations-notes.pdf">Notes sheet (PDF)</a>
+  </div>
+  <header class="top">
+    <div class="kicker">AP Physics 1 · Unit 5 · Mini-Lesson 2</div>
+    <button class="theme-btn" id="themeBtn" aria-label="Switch light or dark mode">Theme: Auto</button>
+  </header>
+  <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+  <div class="stepcount" id="stepCount"></div>
+
+  <section class="step" data-title="Start">
+    <div class="card">
+      <h1>Rotational Equations and Graphs</h1>
+      <p class="muted">About 15 minutes · Due before class Thursday 1/7</p>
+      <p>You already know the equations and graphs for motion along a line. Tonight you'll use the <strong>same ones for spinning</strong>, just with θ, ω, and α. You'll need them for tomorrow's Ladybug lab.</p>
+      <div class="notes-box">
+        <strong>Have your notes sheet out.</strong> When you see an orange <span class="notes-tag" style="margin:0">Notes · Box A</span> tag, fill in that box on your sheet. The diagrams are already drawn, so you only write the key ideas.
+      </div>
+      <label for="nameInput"><strong>Your first and last name</strong></label>
+      <input id="nameInput" class="text-input" type="text" autocomplete="name" autocapitalize="words" placeholder="First Last" style="margin-top:8px">
+      <p class="hint">Your name goes on the results card you'll screenshot at the end.</p>
+    </div>
+  </section>
+
+  <section class="step" data-title="The same equations, new symbols">
+    <div class="card">
+      <span class="notes-tag">Notes · Box A</span>
+      <h2>The same equations, new symbols</h2>
+      <p>Every motion quantity has a rotational twin. <strong>Time is the only one that stays the same.</strong></p>
+      <div class="swap">
+        <div>Δx<br>↓<br><b class="th">Δθ</b><span>how far</span></div>
+        <div>v<br>↓<br><b class="w">ω</b><span>how fast</span></div>
+        <div>a<br>↓<br><b class="al">α</b><span>how fast ω changes</span></div>
+        <div>t<br>↓<br>t<span>time</span></div>
+      </div>
+      <p><strong>You know Δx = v₀t + ½at².</strong> Which one is its rotational twin?</p>
+      <button class="big-btn" data-hook="mix">Δθ = ω₀t + ½at²</button>
+      <button class="big-btn" data-hook="ok">Δθ = ω₀t + ½αt²</button>
+      <button class="big-btn" data-hook="w">Δω = ω₀t + ½αt²</button>
+      <div class="feedback" id="hookFb"></div>
+      <div class="reveal" id="hookMore">
+        <table class="twin"><tr><th>Along a line</th><th>Spinning</th></tr>
+          <tr><td>v = v₀ + at</td><td>ω = ω₀ + αt</td></tr>
+          <tr><td>Δx = v₀t + ½at²</td><td>Δθ = ω₀t + ½αt²</td></tr>
+          <tr><td>v² = v₀² + 2aΔx</td><td>ω² = ω₀² + 2αΔθ</td></tr></table>
+        <div class="notes-box"><strong>Box A:</strong> Copy the three rotational equations. They work only when <strong>α is constant</strong>, and Δθ, ω, and α must be in <strong>radians</strong>.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Choosing an equation">
+    <div class="card">
+      <span class="notes-tag">Notes · Box B</span>
+      <h2>Choosing an equation</h2>
+      <p>There are five quantities: <strong>Δθ, ω₀, ω, α, t</strong>. Each equation leaves out exactly one of the five.</p>
+      <p><strong>Find the quantity the problem never mentions.</strong> Then use the equation that leaves it out.</p>
+      <div class="notes-box"><strong>Box B:</strong> Next to each equation, write what it leaves out as you find it below.</div>
+      <p class="tlabel" id="pkN"></p>
+      <p id="pkT" style="min-height:3.2em"></p>
+      <button class="big-btn" data-pick="th">ω = ω₀ + αt</button>
+      <button class="big-btn" data-pick="w">Δθ = ω₀t + ½αt²</button>
+      <button class="big-btn" data-pick="t">ω² = ω₀² + 2αΔθ</button>
+      <div class="feedback" id="pkFb"></div>
+      <button class="ghost" id="pkNext" style="width:100%;display:none">Next situation</button>
+      <div id="pkTeach"></div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Reading the three graphs">
+    <div class="card">
+      <span class="notes-tag">Notes · Box C</span>
+      <h2>Reading the three graphs</h2>
+      <p>The graphs work like x–t, v–t, and a–t graphs. <strong>Set the wheel, then spin it</strong> and watch all three draw.</p>
+      <div class="slider-row"><label for="gW"><span>Starting <span class="w">ω₀</span></span><output id="gWo"></output></label><input type="range" id="gW" min="-4" max="4" step="1" value="1"></div>
+      <div class="slider-row"><label for="gA"><span>Constant <span class="al">α</span></span><output id="gAo"></output></label><input type="range" id="gA" min="-2" max="2" step="0.5" value="1"></div>
+      <button class="primary" id="gPlay" style="width:100%">Spin the wheel</button>
+      <svg viewBox="0 0 640 650" id="gSvg" role="img" aria-label="A spinning wheel above linked graphs of angle, angular velocity, and angular acceleration against time" style="margin-top:10px"></svg>
+      <div class="slider-row"><label for="gT"><span>Drag to pick a time</span><output id="gTo"></output></label><input type="range" id="gT" min="0" max="4" step="0.1" value="4"></div>
+      <div class="chips"><button class="chip on" data-show="slope">Show slopes</button><button class="chip" data-show="area">Show areas</button></div>
+      <div class="readout" id="gOut" style="font-size:20px"></div>
+      <div class="notes-box"><strong>Box C:</strong> Going down the graphs, use <strong>slope</strong>: the slope of θ–t is ω, and the slope of ω–t is α. Going back up, use <strong>area</strong>: the area under ω–t is Δθ, and the area under α–t is Δω.</div>
+      <p class="hint">Try ω₀ = −4 and α = +2. When does the wheel turn around, and what does the θ–t graph look like there?</p>
+    </div>
+  </section>
+
+  <section class="step" data-title="Motion in two stages">
+    <div class="card">
+      <span class="notes-tag">Notes · Box D</span>
+      <h2>Motion in two stages</h2>
+      <p>A fan starts from rest and speeds up steadily for 3 s. Then something changes. <strong>Before you tap,</strong> picture what the θ–t graph does next.</p>
+      <div class="chips"><button class="chip" data-two="keep">Then it keeps its speed</button><button class="chip" data-two="slow">Then it slows to a stop</button></div>
+      <svg viewBox="0 0 640 430" id="tSvg" role="img" aria-label="Angular velocity and angle graphs for motion in two stages"></svg>
+      <div class="notes-box" id="tOut"></div>
+      <div class="notes-box"><strong>Box D:</strong> On a θ–t graph, <strong>steepness is speed</strong>. Speeding up: gets steeper. Constant ω: a straight, tilted line. Slowing down: gets flatter. Stopped: flat. The stages join <strong>smoothly</strong>, because ω can't jump.</div>
+      <p><strong>Quick check:</strong> This θ–t graph is a straight line. What is the object doing?</p>
+      <svg viewBox="0 0 640 190" role="img" aria-label="A theta versus time graph: one straight line rising at a constant slope" style="max-width:420px;margin:0 auto 12px">
+        <path d="M150 16V160H500" fill="none" stroke="var(--muted)" stroke-width="3"/><line x1="150" y1="140" x2="480" y2="36" stroke="var(--note)" stroke-width="6" stroke-linecap="round"/>
+        <text x="136" y="34" text-anchor="end" font-size="26" font-weight="800" class="th">θ</text><text x="512" y="168" font-size="26" font-weight="800">t</text></svg>
+      <button class="big-btn" data-quick="up">Speeding up</button>
+      <button class="big-btn" data-quick="const">Spinning at a constant ω</button>
+      <button class="big-btn" data-quick="stop">Not spinning</button>
+      <div class="feedback" id="quickFb"></div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Worked example: numbers">
+    <div class="card">
+      <span class="notes-tag">Notes · Box E</span>
+      <h2>Worked example: the barrel</h2>
+      <p>A barrel gets a rolling start of 1.5 rad/s at the top of a hill. Its angular acceleration is a constant 2.9 rad/s², and it reaches the bottom in 11.5 s. Find (a) its final angular velocity and (b) the angle it turns through.</p>
+      <div class="wx">
+        <div class="reveal step-line"><strong>Step 1: List all five.</strong> ω₀ = 1.5 rad/s, α = 2.9 rad/s², t = 11.5 s, ω = ? (a), Δθ = ? (b)</div>
+        <div class="reveal step-line"><strong>Step 2: Choose for (a).</strong> Δθ isn't needed yet, so use the equation without it: ω = ω₀ + αt</div>
+        <div class="reveal step-line"><strong>Step 3: Solve (a).</strong> ω = 1.5 + (2.9)(11.5) = <strong>34.9 rad/s</strong></div>
+        <div class="reveal step-line"><strong>Step 4: Solve (b).</strong> Δθ = ω₀t + ½αt² = (1.5)(11.5) + ½(2.9)(11.5)² = 17.3 + 191.8 = <strong>209 rad</strong></div>
+        <div class="reveal step-line"><strong>Step 5: Does it make sense?</strong> 209 rad ÷ 2π is about 33 turns in 11.5 s. If you had used final ω × time, you'd get 401 rad. That's too big, because the barrel wasn't going that fast the whole way.</div>
+        <button class="ghost" style="width:100%;margin-top:12px">Tap to show the next step</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Worked example: symbols">
+    <div class="card">
+      <span class="notes-tag">Notes · Box F</span>
+      <h2>Worked example: symbols only</h2>
+      <p>AP problems often give letters instead of numbers. A flywheel starts from rest with constant angular acceleration α and makes <strong>N full turns</strong>. Find its final angular velocity ω in terms of α and N.</p>
+      <div class="wx">
+        <div class="reveal step-line"><strong>Step 1: Turn N into an angle.</strong> Each turn is 2π rad, so Δθ = <strong>2πN</strong>. This is the step people skip.</div>
+        <div class="reveal step-line"><strong>Step 2: Choose the equation.</strong> Time isn't mentioned, so use ω² = ω₀² + 2αΔθ</div>
+        <div class="reveal step-line"><strong>Step 3: Put in what you know.</strong> ω² = 0 + 2α(2πN) = 4παN</div>
+        <div class="reveal step-line"><strong>Step 4: Solve.</strong> ω = <strong>√(4παN)</strong></div>
+        <div class="reveal step-line"><strong>Step 5: Use the answer.</strong> For 4 times as many turns, ω is only √4 = 2 times as big.</div>
+        <button class="ghost" style="width:100%;margin-top:12px">Tap to show the next step</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Check 1 of 2" data-q="q1">
+    <div class="card">
+      <span class="notes-tag">Notes · Box G</span>
+      <h2>Check 1 of 2</h2>
+      <p>A grinding wheel is spinning at +12 rad/s when it's switched off. Its angular acceleration is −1.5 rad/s² until it stops. Through what angle does it turn while stopping?</p>
+      <p class="hint">Tap ± to switch the sign.</p>
+      <div class="num-row"><button class="sign-btn" data-sign="q1" aria-label="Toggle positive or negative">+</button>
+        <input class="num-input" id="q1Input" type="text" inputmode="decimal" placeholder="number" autocomplete="off"><span class="units">rad</span></div>
+      <button class="primary" id="q1Check" style="width:100%">Check my answer</button>
+      <div class="feedback" id="q1Fb"></div>
+      <div id="q1Hints" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Check 2 of 2" data-q="q2">
+    <div class="card">
+      <span class="notes-tag">Notes · Box G</span>
+      <h2>Check 2 of 2</h2>
+      <p>The graph shows a wheel's angular velocity. What is its angular displacement from 0 to 6 s?</p>
+      <svg viewBox="0 0 640 300" id="qSvg" role="img" aria-label="Angular velocity rises in a straight line from 2 rad/s at 0 s to 6 rad/s at 4 s, then stays at 6 rad/s until 6 s"></svg>
+      <div class="num-row"><button class="sign-btn" data-sign="q2" aria-label="Toggle positive or negative">+</button>
+        <input class="num-input" id="q2Input" type="text" inputmode="decimal" placeholder="number" autocomplete="off"><span class="units">rad</span></div>
+      <button class="primary" id="q2Check" style="width:100%">Check my answer</button>
+      <div class="feedback" id="q2Fb"></div>
+      <div id="q2Hints" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Sketch for class" data-q="q3">
+    <div class="card">
+      <span class="notes-tag">Notes · Box H</span>
+      <h2>Sketch for class: two wheels</h2>
+      <p>Wheels A and B both start from rest with the <strong>same constant α</strong>. Wheel A speeds up for a time t. Wheel B speeds up for twice as long, 2t.</p>
+      <p><strong>On your notes sheet:</strong></p>
+      <ol style="padding-left:1.3em;margin:8px 0">
+        <li>Sketch both wheels on the same ω–t graph. Label them A and B.</li>
+        <li>How does B's final ω compare with A's?</li>
+        <li>How does the angle B turns through compare with A's?</li>
+      </ol>
+      <p>There's no answer check here. <strong>Give it your best try and be ready to explain it.</strong> We'll go over it at the start of class, and you'll finish Box H then.</p>
+      <button class="check-row" id="skCheck"><span class="box"></span><span>I made my sketch and answered both questions in Box H</span></button>
+      <div id="skTeach"></div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Results">
+    <div class="shot-tip" style="margin:0 0 16px">
+      <strong>Last step: screenshot your results card and turn it in on OnCampus.</strong><br>
+      iPad without a Home button: press the <strong>top button + volume up</strong> together.<br>
+      iPad with a Home button: press the <strong>top button + Home button</strong> together.
+    </div>
+    <div class="card">
+      <h2>Almost done</h2>
+      <button class="check-row" id="notesCheck"><span class="box"></span><span>I filled in Boxes A–G and tried Box H</span></button>
+      <label for="confused"><strong>Still unsure about anything?</strong> <span class="muted">(optional)</span></label>
+      <textarea id="confused" class="text-input" style="margin-top:8px" placeholder="e.g., which equation to pick"></textarea>
+    </div>
+    <div class="card results" id="resultsCard">
+      <div class="kicker">Results card · Screenshot this</div>
+      <h2>Mini-Lesson 2: Rotational Equations and Graphs</h2>
+      <div class="res-row"><span id="rName" style="font-weight:700"></span><span id="rDate" class="muted"></span></div>
+      <div class="res-row"><span>Correct on first try</span><span class="score-big" id="rScore"></span></div>
+      <div class="res-row"><span>1. Grinding wheel angle</span><span class="badge" id="r1"></span></div>
+      <div class="res-row"><span>2. Area on an ω–t graph</span><span class="badge" id="r2"></span></div>
+      <div class="res-row"><span>Two-wheels sketch</span><span class="badge" id="r3"></span></div>
+      <div class="res-row"><span>Notes sheet</span><span class="badge" id="rNotes"></span></div>
+      <div class="res-row" id="rConfRow" style="display:none"><span>Unsure about: <em id="rConf"></em></span></div>
+      <div class="res-row"><span class="muted">Check code</span><span class="muted" id="rCode"></span></div>
+    </div>
+  </section>
+  <footer class="ver">Mini-Lesson 2: Rotational Equations and Graphs · Version 1.4 · Updated Dec 29, 2026</footer>
+</div>
+
+<nav class="bottom"><div class="inner">
+  <button class="ghost" id="backBtn">Back</button>
+  <button class="primary" id="nextBtn">Start</button>
+</div></nav>
+
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function all(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  var TEACHER = /[?&]teacher\b/.test(location.search);
+  // ---------- Theme ----------
+  var root = document.documentElement, themeBtn = $('themeBtn'), modes = ['auto', 'light', 'dark'], mode = 'auto';
+  try { mode = localStorage.getItem('lp-theme') || 'auto'; } catch (e) {}
+  function applyTheme() {
+    if (mode === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', mode);
+    themeBtn.textContent = 'Theme: ' + mode.charAt(0).toUpperCase() + mode.slice(1);
+  }
+  themeBtn.addEventListener('click', function () {
+    mode = modes[(modes.indexOf(mode) + 1) % 3];
+    try { localStorage.setItem('lp-theme', mode); } catch (e) {}
+    applyTheme();
+  });
+  applyTheme();
+
+  // ---------- Navigation ----------
+  var steps = all('section.step'), cur = 0, nextBtn = $('nextBtn'), backBtn = $('backBtn'), nameInput = $('nameInput');
+  var state = { hook: false, pick: false, q1: null, q2: null, right: {}, done: {}, tries: { q1: 0, q2: 0 }, notes: false };
+  function canAdvance() {
+    if (cur === 0) return nameInput.value.trim().length >= 3;
+    if (cur === 1) return state.hook;
+    if (cur === 2) return state.pick;
+    var q = steps[cur].getAttribute('data-q');
+    return q ? !!state.done[q] : true;
+  }
+  function render() {
+    steps.forEach(function (s, i) { s.classList.toggle('active', i === cur); });
+    $('bar').style.width = (cur / (steps.length - 1) * 100) + '%';
+    $('stepCount').textContent = 'Part ' + (cur + 1) + ' of ' + steps.length + ' · ' + steps[cur].getAttribute('data-title');
+    backBtn.style.visibility = cur === 0 ? 'hidden' : 'visible';
+    nextBtn.style.display = cur === steps.length - 1 ? 'none' : '';
+    nextBtn.textContent = cur === 0 ? 'Start' : (cur === steps.length - 2 ? 'See my results' : 'Next');
+    nextBtn.disabled = !canAdvance();
+    if (cur === steps.length - 1) buildResults();
+    window.scrollTo(0, 0);
+  }
+  nextBtn.addEventListener('click', function () { if (canAdvance() && cur < steps.length - 1) { cur++; render(); } });
+  backBtn.addEventListener('click', function () { if (cur > 0) { cur--; render(); } });
+  nameInput.addEventListener('input', function () { nextBtn.disabled = !canAdvance(); });
+  function fb(id, ok, html) { var el = $(id); el.className = 'feedback show ' + (ok ? 'good' : 'bad'); el.innerHTML = html; }
+  // After the right answer, the other choices can be tapped to see why they're wrong. The score doesn't change.
+  var EXPLORE = '<span class="why-f">Curious? Tap the other choices to see why they’re wrong.</span>', goodMsg = {};
+  function solved(id, html) { goodMsg[id] = html + EXPLORE; fb(id, true, goodMsg[id]); }
+  function peek(btns, b, id, m) {
+    btns.forEach(function (x) { x.classList.remove('peek'); }); if (b.classList.contains('right')) { fb(id, true, goodMsg[id]); return; }
+    b.classList.add('peek'); $(id).className = 'feedback show why'; $(id).innerHTML = '<span class="why-h">Why not this one?</span>' + m + '<span class="why-f">The right answer is still in green. Looking at the others doesn’t change your score.</span>';
+  }
+
+  // ---------- Box A ----------
+  var hookBad = { mix: '<strong>Almost.</strong> One linear symbol is still in there. What is the twin of a?',
+    w: '<strong>Check the left side.</strong> Δx is how far it moved. Which symbol tells how far it turned?' };
+  all('[data-hook]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-hook'); if (state.hook) { peek(all('[data-hook]'), b, 'hookFb', hookBad[k]); return; }
+      all('[data-hook]').forEach(function (x) { x.classList.remove('right', 'wrong'); });
+      if (k === 'ok') { b.classList.add('right'); solved('hookFb', '<strong>Right.</strong> Same equation, every symbol swapped for its twin. All three are below.'); state.hook = true; $('hookMore').classList.add('show'); }
+      else { b.classList.add('wrong'); fb('hookFb', false, hookBad[k]); }
+      nextBtn.disabled = !canAdvance();
+    });
+  });
+
+  // ---------- Box B: choose an equation ----------
+  var NM = { th: 'Δθ', w: 'the final ω', t: 'the time t' }, EQ = { th: 'ω = ω₀ + αt', w: 'Δθ = ω₀t + ½αt²', t: 'ω² = ω₀² + 2αΔθ' };
+  var PK = [{ q: 'A fan starts from rest with α = 3 rad/s². How fast is it spinning after 4 s?', a: 'th' },
+    { q: 'A wheel speeds up from 3 rad/s to 9 rad/s with α = 2 rad/s². What angle does it turn through?', a: 't' },
+    { q: 'A merry-go-round is turning at 0.5 rad/s. It speeds up at 0.1 rad/s² for 10 s. What angle does it turn through?', a: 'w' }], pk = 0, pkDone = false;
+  function drawPk() {
+    pkDone = false; $('pkN').textContent = 'Situation ' + (pk + 1) + ' of 3: which equation?'; $('pkT').textContent = PK[pk].q;
+    all('[data-pick]').forEach(function (x) { x.classList.remove('right', 'wrong', 'peek'); }); $('pkFb').className = 'feedback'; $('pkNext').style.display = 'none';
+  }
+  all('[data-pick]').forEach(function (b) { b.addEventListener('click', function () {
+    var k = b.getAttribute('data-pick'), a = PK[pk].a, no = 'It has ' + NM[a] + ' in it, but the problem doesn\'t give that or ask for it.';
+    if (pkDone) { peek(all('[data-pick]'), b, 'pkFb', no); return; }
+    all('[data-pick]').forEach(function (x) { x.classList.remove('wrong'); });
+    if (k === a) {
+      b.classList.add('right'); pkDone = true; solved('pkFb', '<strong>Yes.</strong> The problem never mentions ' + NM[a] + ', and this equation leaves it out.' + (pk === 2 ? ' That\'s all three. Tap Next.' : ''));
+      if (pk < 2) $('pkNext').style.display = ''; else { state.pick = true; nextBtn.disabled = !canAdvance(); }
+    } else { b.classList.add('wrong'); fb('pkFb', false, '<strong>Not this one.</strong> ' + no); }
+  }); });
+  $('pkNext').addEventListener('click', function () { pk++; drawPk(); });
+  drawPk();
+
+  // ---------- Graph helpers ----------
+  function num(x, d) { var r = x.toFixed(d); if (parseFloat(r) === 0) r = (0).toFixed(d); return r.replace('-', '−'); }
+  function sg(x, d) { return (x > 0.0001 ? '+' : '') + num(x, d); }
+  function ln(x1, y1, x2, y2, c, w, x) { return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + c + '" stroke-width="' + w + '" ' + (x || '') + '/>'; }
+  function tx(x, y, s, o) { return '<text x="' + x + '" y="' + y + '" ' + (o || '') + '>' + s + '</text>'; }
+  function curve(fn, X, Y, a, b) { var s = ''; for (var i = 0; i <= 60; i++) { var t = a + (b - a) * i / 60; s += (i ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(fn(t)).toFixed(1); } return s; }
+
+  // ---------- Box C: three linked graphs ----------
+  var w0 = 1, al = 1, gt = 4, run = false, last = 0, show = 'slope', GL = 78, GR = 612, TT = 4;
+  function gx(t) { return GL + (GR - GL) * t / TT; }
+  function pick(v, o) { for (var i = 0; i < o.length; i++) if (v <= o[i] + 1e-9) return o[i]; return o[o.length - 1]; }
+  function drawG() {
+    var th = function (t) { return w0 * t + al * t * t / 2; }, w = function (t) { return w0 + al * t; }, k = function () { return al; };
+    var top = 0; for (var i = 0; i <= 40; i++) top = Math.max(top, Math.abs(th(i / 10)));
+    var G = [{ f: th, m: pick(top, [4, 8, 16, 32]), n: 'θ (rad)', c: 'var(--note)', k: 'th' }, { f: w, m: pick(Math.max(Math.abs(w0), Math.abs(w(TT))), [4, 8, 12]), n: 'ω (rad/s)', c: 'var(--cartA)', k: 'w' }, { f: k, m: 2, n: 'α (rad/s²)', c: 'var(--cartB)', k: 'al' }];
+    var a = th(gt), s = '<g transform="translate(320 66)"><circle r="54" fill="none" stroke="#475569" stroke-width="9"/><circle r="48" fill="none" stroke="#cbd5e1" stroke-width="3"/>';
+    for (i = 0; i < 6; i++) { var g = -a + i * Math.PI / 3; s += ln(0, 0, 47 * Math.cos(g), 47 * Math.sin(g), i ? '#94a3b8' : 'var(--cartA)', i ? 2 : 5); }
+    s += '<circle cx="' + (54 * Math.cos(-a)).toFixed(1) + '" cy="' + (54 * Math.sin(-a)).toFixed(1) + '" r="9" fill="var(--cartA)" stroke="#fff" stroke-width="3"/><circle r="7" fill="#334155" stroke="#cbd5e1" stroke-width="2"/></g>';
+    G.forEach(function (o, j) {
+      var y0 = 150 + j * 164, h = 134, lo = 0, hi = 0; for (var q = 0; q <= 40; q++) { lo = Math.min(lo, o.f(q / 10)); hi = Math.max(hi, o.f(q / 10)); }
+      lo = lo < -1e-9 ? -o.m : 0; hi = hi > 1e-9 || !lo ? o.m : 0; // only show the side(s) of zero the motion uses
+      var Y = function (v) { return y0 + 8 + (hi - v) / (hi - lo) * (h - 16); }, mid = Y(0), x = gx(gt), y = Y(o.f(gt));
+      s += '<rect x="' + GL + '" y="' + y0 + '" width="' + (GR - GL) + '" height="' + h + '" fill="none" stroke="var(--line)" stroke-width="1.5"/>';
+      for (var t = 1; t < TT; t++) s += ln(gx(t), y0, gx(t), y0 + h, 'var(--line)', 1);
+      s += ln(GL, mid, GR, mid, 'var(--muted)', 2) + (hi ? tx(GL - 8, Y(o.m) + 8, o.m, 'text-anchor="end" font-size="17" class="ax"') : '') + tx(GL - 8, mid + 6, '0', 'text-anchor="end" font-size="17" class="ax"') + (lo ? tx(GL - 8, Y(-o.m) + 4, '−' + o.m, 'text-anchor="end" font-size="17" class="ax"') : '');
+      if (show === 'area' && j && gt > 0) s += '<path d="' + curve(o.f, gx, Y, 0, gt) + 'L' + x.toFixed(1) + ' ' + mid + 'L' + GL + ' ' + mid + 'Z" fill="' + o.c + '" opacity=".25"/>';
+      if (gt > 0) s += '<path d="' + curve(o.f, gx, Y, 0, gt) + '" fill="none" stroke="' + o.c + '" stroke-width="5" stroke-linejoin="round"/>';
+      s += ln(x, y0, x, y0 + h, 'var(--muted)', 1.5, 'stroke-dasharray="5 5"');
+      if (show === 'slope' && j < 2) { // short tangent, clipped to the graph
+        var m = j ? al : w(gt), dx = 0.55, X1 = Math.max(0, gt - dx), X2 = Math.min(TT, gt + dx), y1 = o.f(gt) + m * (X1 - gt), y2 = o.f(gt) + m * (X2 - gt);
+        s += '<svg x="' + GL + '" y="' + y0 + '" width="' + (GR - GL) + '" height="' + h + '" viewBox="' + GL + ' ' + y0 + ' ' + (GR - GL) + ' ' + h + '">' + ln(gx(X1), Y(y1), gx(X2), Y(y2), 'var(--ink)', 4) + '</svg>';
+      }
+      s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="7" fill="' + o.c + '" stroke="var(--card)" stroke-width="2"/>';
+      var up = Math.min(Y(0), Y(o.f(0)), Y(o.f(1.2))) < y0 + 42; // keep the label off the curve
+      s += tx(GL + 10, up ? y0 + h - 10 : y0 + 24, o.n, 'font-size="20" font-weight="800" class="halo ' + o.k + '"');
+    });
+    s += tx(GL, 638, '0 s', 'font-size="17" class="ax" text-anchor="middle"') + tx(gx(2), 638, '2 s', 'font-size="17" class="ax" text-anchor="middle"') + tx(GR, 638, '4 s', 'font-size="17" class="ax" text-anchor="middle"');
+    $('gSvg').innerHTML = s;
+    $('gWo').textContent = sg(w0, 0) + ' rad/s'; $('gAo').textContent = sg(al, 1) + ' rad/s²'; $('gTo').textContent = num(gt, 1) + ' s'; $('gT').value = gt;
+    $('gOut').innerHTML = show === 'slope' ? 'Slope of θ–t = <span class="w">ω = ' + sg(w(gt), 1) + ' rad/s</span><br>Slope of ω–t = <span class="al">α = ' + sg(al, 1) + ' rad/s²</span>' :
+      'Area under ω–t = <span class="th">Δθ = ' + sg(th(gt), 1) + ' rad</span><br>Area under α–t = <span class="w">Δω = ' + sg(al * gt, 1) + ' rad/s</span>';
+    $('gPlay').textContent = run ? 'Stop' : 'Spin the wheel';
+    all('[data-show]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-show') === show); });
+  }
+  $('gW').addEventListener('input', function () { w0 = +this.value; run = false; gt = TT; drawG(); });
+  $('gA').addEventListener('input', function () { al = +this.value; run = false; gt = TT; drawG(); });
+  $('gT').addEventListener('input', function () { gt = +this.value; run = false; drawG(); });
+  all('[data-show]').forEach(function (b) { b.addEventListener('click', function () { show = b.getAttribute('data-show'); drawG(); }); });
+  function tick(t) {
+    if (!run) return;
+    if (!TEACHER && cur !== 3) { run = false; drawG(); return; }
+    gt = Math.min(TT, gt + (last ? Math.min((t - last) / 1000, 0.1) : 0)); last = t; if (gt >= TT) run = false;
+    drawG(); requestAnimationFrame(tick);
+  }
+  $('gPlay').addEventListener('click', function () { run = !run; if (run) { gt = 0; last = 0; requestAnimationFrame(tick); } drawG(); });
+  drawG();
+
+  // ---------- Box D: two stages ----------
+  var two = null, TW = {
+    keep: { w: function () { return 6; }, th: function (t) { return 9 + 6 * (t - 3); }, h: '<strong>The curve turns into a straight line.</strong> ω stays at 6 rad/s, so the slope stops changing. It\'s still turning, so θ keeps going up.' },
+    slow: { w: function (t) { return 6 - 2 * (t - 3); }, th: function (t) { var u = t - 3; return 9 + 6 * u - u * u; }, h: '<strong>The curve keeps going up but gets flatter.</strong> ω is still positive while it slows, so θ never comes back down. At 6 s the slope is zero.' } };
+  function drawT() {
+    var X = function (t) { return 78 + 534 * t / 6; }, s = '';
+    [{ n: 'ω (rad/s)', c: 'var(--cartA)', k: 'w', m: 8, tk: [0, 6], a: function (t) { return 2 * t; }, b: two && TW[two].w, y0: 34, h: 140 }, { n: 'θ (rad)', c: 'var(--note)', k: 'th', m: 30, tk: [0, 9, 18, 27], a: function (t) { return t * t; }, b: two && TW[two].th, y0: 206, h: 180 }].forEach(function (o) {
+      var Y = function (v) { return o.y0 + o.h - v / o.m * o.h; };
+      s += '<rect x="78" y="' + o.y0 + '" width="267" height="' + o.h + '" fill="var(--accent-soft)" opacity=".5"/>' + '<path d="M78 ' + o.y0 + 'V' + (o.y0 + o.h) + 'H612" fill="none" stroke="var(--muted)" stroke-width="2"/>';
+      o.tk.forEach(function (v) { s += tx(70, Y(v) + 6, v, 'text-anchor="end" font-size="17" class="ax"') + (v ? ln(78, Y(v), 612, Y(v), 'var(--line)', 1) : ''); });
+      s += '<path d="' + curve(o.a, X, Y, 0, 3) + '" fill="none" stroke="' + o.c + '" stroke-width="5"/>';
+      s += o.b ? '<path d="' + curve(o.b, X, Y, 3, 6) + '" fill="none" stroke="' + o.c + '" stroke-width="5"/>' : tx(478, o.y0 + o.h / 2 + 14, '?', 'text-anchor="middle" font-size="46" font-weight="800" style="fill:var(--muted)"');
+      s += ln(345, o.y0, 345, o.y0 + o.h, 'var(--muted)', 1.5, 'stroke-dasharray="6 5"') + tx(90, o.y0 + 24, o.n, 'font-size="20" font-weight="800" class="halo ' + o.k + '"');
+    });
+    s += tx(211, 22, 'Stage 1', 'text-anchor="middle" font-size="18" font-weight="700" class="ax"') + tx(478, 22, 'Stage 2', 'text-anchor="middle" font-size="18" font-weight="700" class="ax"');
+    [0, 3, 6].forEach(function (t) { s += tx(X(t), 412, t + ' s', 'text-anchor="middle" font-size="17" class="ax"'); });
+    $('tSvg').innerHTML = s; $('tOut').innerHTML = two ? TW[two].h : 'In stage 1, ω climbs, so the θ–t graph gets steeper and steeper. Now pick a stage 2.';
+    all('[data-two]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-two') === two); });
+  }
+  all('[data-two]').forEach(function (b) { b.addEventListener('click', function () { two = b.getAttribute('data-two'); drawT(); }); });
+  drawT();
+  var quickBad = { up: '<strong>That would curve upward.</strong> Speeding up means the slope keeps growing. Here the slope stays the same.',
+    stop: '<strong>That would be flat.</strong> Here θ keeps increasing, so it\'s still turning.' };
+  all('[data-quick]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-quick'); if (goodMsg.quickFb) { peek(all('[data-quick]'), b, 'quickFb', quickBad[k]); return; }
+      all('[data-quick]').forEach(function (x) { x.classList.remove('right', 'wrong'); });
+      if (k === 'const') { b.classList.add('right'); solved('quickFb', '<strong>Yes.</strong> The slope of θ–t is ω. A straight line has one slope, so ω is constant.'); }
+      else { b.classList.add('wrong'); fb('quickFb', false, quickBad[k]); }
+    });
+  });
+
+  // ---------- Check 2 graph ----------
+  (function () {
+    var X = function (t) { return 70 + t * 88; }, Y = function (v) { return 250 - v * 28; }, s = '';
+    for (var t = 0; t <= 6; t++) s += ln(X(t), Y(8), X(t), 250, 'var(--line)', 1) + tx(X(t), 276, t, 'text-anchor="middle" font-size="18" class="ax"');
+    for (var v = 0; v <= 8; v += 2) s += ln(70, Y(v), X(6), Y(v), 'var(--line)', 1) + tx(60, Y(v) + 6, v, 'text-anchor="end" font-size="18" class="ax"');
+    s += '<path d="M70 26V250H598" fill="none" stroke="var(--muted)" stroke-width="2"/><path d="M' + X(0) + ' ' + Y(2) + 'L' + X(4) + ' ' + Y(6) + 'L' + X(6) + ' ' + Y(6) + '" fill="none" stroke="var(--cartA)" stroke-width="5" stroke-linejoin="round"/>';
+    s += tx(82, 50, 'ω (rad/s)', 'font-size="20" font-weight="800" class="halo w"') + tx(590, 238, 't (s)', 'font-size="20" font-weight="800" text-anchor="end" class="halo"');
+    $('qSvg').innerHTML = s;
+  })();
+
+  // ---------- Worked example ----------
+  all('.wx').forEach(function (w) {
+    var r = Array.prototype.slice.call(w.querySelectorAll('.reveal')), i = 0, b = w.querySelector('button');
+    b.addEventListener('click', function () { if (i < r.length) r[i++].classList.add('show'); if (i >= r.length) b.style.display = 'none'; });
+  });
+
+  // ---------- Checks ----------
+  function record(q, ok) {
+    state.tries[q]++;
+    if (state[q] === null) state[q] = ok;
+    if (ok) state.right[q] = true;
+    if (ok || state.tries[q] >= 3) state.done[q] = true;
+    nextBtn.disabled = !canAdvance();
+  }
+  var NUM = {
+    q1: { ans: 48, tol: 0.5, show: '+48 rad', why: 'Time isn\'t mentioned, so 0² = 12² + 2(−1.5)Δθ, and Δθ = 144/3.0 = 48 rad.',
+      bad: [
+        { v: -48, t: 0.5, h: 0, label: '−48 (sign error)', m: '<strong>Check the sign.</strong> It keeps turning in the + direction while it slows, so Δθ is positive. Did you use α = −1.5?' },
+        { v: 96, t: 1, abs: 1, label: '±96 (forgot the 2, or used 12 × time)', m: '<strong>That\'s twice as big as it should be.</strong> Did you leave out the 2 in 2αΔθ, or act as if it spun at 12 rad/s the whole time?' },
+        { v: 8, t: 0.1, abs: 1, label: '±8 (found the time)', m: '<strong>8 is the stopping time in seconds.</strong> The question asks for the angle. Which equation leaves out t?' },
+        { v: 4, t: 0.1, abs: 1, label: '±4 (didn\'t square ω₀)', m: '<strong>Remember to square ω₀.</strong> The equation starts with ω² and ω₀².' }],
+      hints: ['The wheel stops, so ω = 0. You also know ω₀ = 12 rad/s and α = −1.5 rad/s², and time is never mentioned. Use ω² = ω₀² + 2αΔθ.', '0² = 12² + 2(−1.5)Δθ, so 0 = 144 − 3.0Δθ. Now solve for Δθ.'] },
+    q2: { ans: 28, tol: 0.3, show: '+28 rad', why: 'Area from 0 to 4 s: average of 2 and 6 is 4 rad/s, × 4 s = 16 rad. Area from 4 to 6 s: 6 × 2 = 12 rad. Total 28 rad.',
+      bad: [
+        { v: 36, t: 0.3, abs: 1, label: '±36 (6 rad/s × 6 s)', m: '<strong>That treats ω as 6 rad/s the whole time.</strong> It started at only 2 rad/s. Find the area in two pieces.' },
+        { v: 24, t: 0.3, abs: 1, label: '±24 (started the line at 0)', m: '<strong>Look at where the line starts.</strong> It begins at 2 rad/s, not 0, so there\'s a rectangle under the triangle.' },
+        { v: 16, t: 0.3, abs: 1, h: 2, label: '±16 (first 4 s only)', m: '<strong>That\'s only the first 4 s.</strong> Add the area from 4 to 6 s.' },
+        { v: 12, t: 0.3, abs: 1, label: '±12 (last 2 s only)', m: '<strong>That\'s only the last 2 s.</strong> Add the area from 0 to 4 s.' },
+        { v: -28, t: 0.3, h: 0, label: '−28 (sign error)', m: '<strong>The size is right.</strong> The graph is above zero, so which way is it turning?' },
+        { v: 4, t: 0.05, abs: 1, label: '±4 (final − starting ω)', m: '<strong>That\'s Δω.</strong> For Δθ, find the area under the graph.' }],
+      hints: ['Δθ is the area under the graph. Split it at 4 s. From 0 to 4 s, use the average of 2 and 6 rad/s, times 4 s.', 'From 0 to 4 s, the area is 4 × 4 = 16 rad. Now add the rectangle from 4 to 6 s.'] } };
+  var neg = { q1: false, q2: false }, tried = {}, hintN = {};
+  function showHints(q) { $(q + 'Hints').innerHTML = NUM[q].hints.slice(0, hintN[q] || 0).map(function (h, i) { return '<div class="hint-step"><strong>Hint ' + (i + 1) + '</strong> ' + h + '</div>'; }).join(''); }
+  all('[data-sign]').forEach(function (b) { b.addEventListener('click', function () { var q = b.getAttribute('data-sign'); neg[q] = !neg[q]; b.textContent = neg[q] ? '−' : '+'; }); });
+  function shown(q) { return '<br><strong>Answer: ' + NUM[q].show + '.</strong> ' + NUM[q].why + ' Tap Next to move on.'; }
+  ['q1', 'q2'].forEach(function (q) {
+    $(q + 'Check').addEventListener('click', function () {
+      if (state.done[q]) return;
+      var raw = $(q + 'Input').value.replace(/−/g, '-').replace(/[^0-9.\-]/g, ''), val = parseFloat(raw), N = NUM[q];
+      if (isNaN(val)) { fb(q + 'Fb', false, 'Type a number first.'); return; }
+      if (raw.charAt(0) !== '-' && neg[q]) val = -val;
+      var ok = Math.abs(val - N.ans) <= N.tol; tried[q] = tried[q] || [];
+      if (!ok && tried[q].indexOf(val) >= 0) { fb(q + 'Fb', false, '<strong>You already tried that number,</strong> so it didn’t use up a try. ' + (hintN[q] ? 'Work through the hint below, then try again.' : 'Read the question again and change one thing.')); return; }
+      tried[q].push(val); record(q, ok);
+      if (ok) { fb(q + 'Fb', true, '<strong>Correct: ' + N.show + '.</strong> ' + N.why); return; }
+      var m = '<strong>Not yet.</strong>', lv = 1, left = 3 - state.tries[q]; N.bad.some(function (b) { if (Math.abs((b.abs ? Math.abs(val) : val) - b.v) <= b.t) { m = b.m; if (b.h !== undefined) lv = b.h; return true; } });
+      if (lv) hintN[q] = Math.min(2, Math.max(lv, hintN[q] || 0, state.tries[q])); // h 0: the message is enough; h 2: already past the first step
+      showHints(q); if (left > 0) m += ' <span class="left">' + left + (left === 1 ? ' try' : ' tries') + ' left.</span>';
+      fb(q + 'Fb', false, m + (state.done[q] ? shown(q) : ''));
+    });
+  });
+  $('skCheck').addEventListener('click', function () { state.done.q3 = !state.done.q3; this.classList.toggle('on', state.done.q3); this.querySelector('.box').textContent = state.done.q3 ? '✓' : ''; nextBtn.disabled = !canAdvance(); });
+
+  // ---------- Results ----------
+  $('notesCheck').addEventListener('click', function () { state.notes = !state.notes; this.classList.toggle('on', state.notes); this.querySelector('.box').textContent = state.notes ? '✓' : ''; buildResults(); });
+  $('confused').addEventListener('input', buildResults);
+  function badge(id, q) {
+    var el = $(id);
+    if (state[q] === true) { el.textContent = '✓ first try'; el.className = 'badge g'; }
+    else if (state.right[q]) { el.textContent = '✓ after ' + state.tries[q] + ' tries'; el.className = 'badge y'; }
+    else { el.textContent = '✗ review in class'; el.className = 'badge r'; }
+  }
+  function buildResults() {
+    var name = nameInput.value.trim(), d = new Date();
+    $('rName').textContent = name;
+    $('rDate').textContent = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    var score = ['q1', 'q2'].filter(function (q) { return state[q] === true; }).length;
+    $('rScore').textContent = score + '/2'; badge('r1', 'q1'); badge('r2', 'q2');
+    $('r3').textContent = state.done.q3 ? '✓ ready for class' : 'not done'; $('r3').className = 'badge ' + (state.done.q3 ? 'g' : 'r');
+    var n = $('rNotes'); n.textContent = state.notes ? '✓ done' : 'not checked'; n.className = 'badge ' + (state.notes ? 'g' : 'r');
+    var c = $('confused').value.trim(); $('rConfRow').style.display = c ? '' : 'none'; $('rConf').textContent = c;
+    var s = 'U5ML2|' + name.toLowerCase() + '|' + score + '|' + d.toDateString(), h = 7;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1679616;
+    $('rCode').textContent = h.toString(36).toUpperCase().padStart(4, '0');
+  }
+  render();
+
+  // ---------- Teacher view: add ?teacher to the URL ----------
+  if (TEACHER) {
+    document.body.classList.add('teacher'); document.title = 'Teacher view · ' + document.title;
+    steps.forEach(function (s, i) { var l = document.createElement('div'); l.className = 'part-label'; l.textContent = 'Part ' + (i + 1) + ' of ' + steps.length + ' · ' + s.getAttribute('data-title'); s.insertBefore(l, s.firstChild); });
+    var note = function (id, html) { var n = document.createElement('div'); n.className = 'teacher-note'; n.innerHTML = html; $(id).parentNode.insertBefore(n, $(id).nextSibling); };
+    var list = function (a) { return '<ul>' + a.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; };
+    var choice = function (attr, k) { return document.querySelector('[' + attr + '="' + k + '"]').textContent; };
+    all('.reveal').forEach(function (r) { r.classList.add('show'); });
+    document.querySelector('[data-hook="ok"]').classList.add('right');
+    fb('hookFb', true, '<strong>Correct answer: Δθ = ω₀t + ½αt².</strong>');
+    note('hookFb', '<strong>Feedback for the other choices</strong> (they must get it right before Next unlocks):' + list(Object.keys(hookBad).map(function (k) { return '"' + choice('data-hook', k) + '": ' + hookBad[k]; })));
+    note('pkTeach', '<strong>All three situations</strong> (they must get each one right before Next unlocks). A wrong choice names the quantity that doesn\'t belong:' + list(PK.map(function (p) { return p.q + ' <strong>' + EQ[p.a] + '</strong> (leaves out ' + NM[p.a] + ')'; })));
+    two = 'slow'; drawT();
+    note('tOut', '<strong>The other choice, "keeps its speed":</strong> ' + TW.keep.h);
+    document.querySelector('[data-quick="const"]').classList.add('right');
+    fb('quickFb', true, '<strong>Correct answer: constant ω.</strong> The slope of θ–t is ω, and a straight line has one slope.');
+    note('quickFb', '<strong>Feedback for the other choices</strong> (practice only, not scored):' + list(Object.keys(quickBad).map(function (k) { return '"' + choice('data-quick', k) + '": ' + quickBad[k]; })));
+    ['q1', 'q2'].forEach(function (q) {
+      var N = NUM[q]; $(q + 'Input').value = Math.abs(N.ans).toFixed(0); document.querySelector('[data-sign="' + q + '"]').textContent = N.ans < 0 ? '−' : '+';
+      fb(q + 'Fb', true, '<strong>Answer: ' + N.show + '.</strong> ' + N.why);
+      note(q + 'Fb', '<strong>Feedback for wrong answers</strong> (up to 3 tries, accepts ±' + N.tol + '). After the third miss, the answer and work are shown.' + list(N.bad.map(function (b) { return b.label + ': ' + b.m; }).concat(['Anything else: "Not yet," plus the next hint'])) + '<strong>Hints</strong> (the first miss opens Hint 1, the second opens Hint 2; a student who already has the first step goes straight to Hint 2; repeating a number doesn’t use a try):' + list(N.hints));
+    });
+    $('skCheck').classList.add('on'); $('skCheck').querySelector('.box').textContent = '✓';
+    note('skTeach', '<strong>Answers for class</strong> (students don\'t see any of this):' + list(['Same α means the same slope, so both lines start at 0 and lie on top of each other. B\'s just goes on for twice as long.', 'B\'s final ω is <strong>2 times</strong> A\'s (ω = αt).', 'B turns through <strong>4 times</strong> the angle. Its triangle is twice as wide and twice as tall (Δθ = ½αt²).', 'Watch for: a steeper line for B, or "twice the time, so twice the angle."']));
+    nameInput.value = 'Sample Student'; state.q1 = true; state.q2 = false; state.right = { q1: 1, q2: 1 }; state.tries = { q1: 1, q2: 2 }; state.done = { q1: 1, q2: 1, q3: 1 };
+    state.notes = true; $('notesCheck').classList.add('on'); $('notesCheck').querySelector('.box').textContent = '✓'; $('confused').value = 'which equation to pick'; buildResults();
+    note('resultsCard', '<strong>Sample card</strong> showing what students screenshot for OnCampus. Each check shows "first try," "after N tries," or "review in class." The check code changes with name, score, and date.');
+    window.scrollTo(0, 0);
+  }
+})();
+</script>
+<script src="../../look/lesson.js" defer></script>
+</body>
+</html>

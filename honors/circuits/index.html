@@ -6,7 +6,7 @@
 <title>Circuits · Honors Physics</title>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--ink:#132033;--muted:#5b6679;--line:#d8deea;--accent:#7a1f2e;--accent-soft:#f6e9eb;--amber:#8a6408;--amber-soft:#fbf3dc;--gold:#e8bf55;}
-@media (prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#1e293b;--ink:#e8edf6;--muted:#94a3b8;--line:#334155;--accent:#e6a3ae;--accent-soft:#3b1a21;--amber:#e8bf55;--amber-soft:#3a2f12;}}
+@media all{:root[data-theme="dark"]{--bg:#0f172a;--card:#1e293b;--ink:#e8edf6;--muted:#94a3b8;--line:#334155;--accent:#e6a3ae;--accent-soft:#3b1a21;--amber:#e8bf55;--amber-soft:#3a2f12;}}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 .wrap{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
@@ -37,6 +37,7 @@ a.card,div.card:not(.off){border-top:5px solid var(--gold)}
 h2.sec::before{content:"";display:inline-block;width:18px;height:3px;background:var(--accent);vertical-align:middle;margin-right:8px}
 footer{margin-top:40px;text-align:center;color:var(--muted);font-size:14px}
 </style>
+<script src="../../look/dark.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -48,15 +49,27 @@ footer{margin-top:40px;text-align:center;color:var(--muted);font-size:14px}
     <a class="card" href="dmm-multimeter.html"><div><span class="tag">After the video</span><h3>Reading a Multimeter</h3><p>After the multimeter video: read drawings of meters measuring voltage and current, and spot the classic mistakes.</p></div><div class="go">Start →</div></a>
     <div class="card"><div><span class="tag">Mini-Lesson 1 · Due before your lab day</span><h3>Pre-Lab: The Current Lab</h3><p>The power supply, setting up the meter as an ammeter or voltmeter, and building the lab circuit.</p></div><div class="links"><a class="pri" href="ml1-current-lab-prelab.html">Start lesson</a><a class="sec2" href="ml1-current-lab-prelab-notes.pdf">Notes sheet (PDF)</a></div></div>
   </div>
+  <h2 class="sec">Series &amp; parallel · binder pp. 77–88 · start wherever you need</h2>
+  <p style="margin:-4px 0 10px"><a href="series-parallel-all-notes.pdf" style="color:var(--accent);font-weight:700;display:inline-flex;min-height:44px;align-items:center">Print all notes sheets, ML2–ML7 (one PDF) →</a></p>
+  <div class="grid">
+    <div class="card"><div><span class="tag amber">Mini-Lesson 2 · Self-paced · Optional</span><h3>Ohm's Law Warm-Up</h3><p>What makes a bulb light, the three forms of Ohm's law, and comparing circuits. Skip it if binder pp. 77-82 are easy.</p></div><div class="links"><a class="pri" href="ml2-ohms-law-warmup.html">Start lesson</a><a class="sec2" href="ml2-ohms-law-warmup-notes.pdf">Notes sheet (PDF)</a></div></div>
+    <div class="card"><div><span class="tag amber">Mini-Lesson 3 · Self-paced · Optional</span><h3>Series Circuits</h3><p>Toll booths, the three series rules, the voltage staircase, and solving a whole series table.</p></div><div class="links"><a class="pri" href="ml3-series-circuits.html">Start lesson</a><a class="sec2" href="ml3-series-circuits-notes.pdf">Notes sheet (PDF)</a></div></div>
+    <div class="card"><div><span class="tag amber">Mini-Lesson 4 · Self-paced · Optional</span><h3>Parallel Circuits</h3><p>The junction rule, same voltage on every branch, currents first, and where a voltmeter goes.</p></div><div class="links"><a class="pri" href="ml4-parallel-circuits.html">Start lesson</a><a class="sec2" href="ml4-parallel-circuits-notes.pdf">Notes sheet (PDF)</a></div></div>
+    <div class="card"><div><span class="tag amber">Mini-Lesson 5 · Self-paced · Optional</span><h3>Complex Circuits</h3><p>Series and parallel together: split the current, then add up the voltages (binder p. 88).</p></div><div class="links"><a class="pri" href="ml5-complex-circuits.html">Start lesson</a><a class="sec2" href="ml5-complex-circuits-notes.pdf">Notes sheet (PDF)</a></div></div>
+    <div class="card"><div><span class="tag amber">Mini-Lesson 6 · Self-paced · Optional</span><h3>Measuring Any Circuit</h3><p>Practice for the lab practical: where the ammeter and voltmeter go in series, parallel, and scary complex circuits.</p></div><div class="links"><a class="pri" href="ml6-measuring-circuits.html">Start lesson</a><a class="sec2" href="ml6-measuring-circuits-notes.pdf">Notes sheet (PDF)</a></div></div>
+    <div class="card"><div><span class="tag amber">Mini-Lesson 7 · Self-paced · Optional</span><h3>Meters on the Bench</h3><p>The same circuits with the real power supply, clip wires and DT-830B: watch the ammeter and voltmeter go in, then place them yourself.</p></div><div class="links"><a class="pri" href="ml7-meters-on-the-bench.html">Start lesson</a><a class="sec2" href="ml7-meters-on-the-bench-notes.pdf">Notes sheet (PDF)</a></div></div>
+  </div>
   <h2 class="sec">In-class pages</h2>
   <div class="grid">
     <div class="card"><div><span class="tag">In class · Tue 11/17 · Wed 11/18</span><h3>Current Lab Help</h3><p>Keep this open during the lab: step-by-step builds with the real equipment, plus a "Stuck?" section.</p></div><div class="links"><a class="pri" href="current-lab-help.html">Start</a></div></div>
   </div>
   <h2 class="sec">Practice</h2>
   <div class="grid">
+    <div class="card"><div><span class="tag amber">Practice · Anytime</span><h3>Series & Parallel Practice</h3><p>Self-checking problems in four levels: Ohm's law, series, parallel, complex. Pick the level to start at.</p></div><div class="links"><a class="pri" href="practice-series-parallel.html">Start</a></div></div>
     <div class="card"><div><span class="tag amber">Practice · Anytime</span><h3>Current Lab Simulator</h3><p>For a missed lab day or extra practice: drag leads to build both parts of the lab on a virtual bench, then record your data.</p></div><div class="links"><a class="pri" href="current-lab-sim.html">Start</a></div></div>
   </div>
   <footer>Lucki Physics · Hosted on GitHub Pages</footer>
+  <footer class="ver" style="margin-top:8px;font-size:11px">Honors Circuits Page · Version 1.0 · Updated Dec 30, 2026</footer>
 </div>
 </body>
 </html>

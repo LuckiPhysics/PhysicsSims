@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Center of Mass Simulation</title>
+<style>
+
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --ink: #172033; --muted: #5a6478; --line: #d9deea;
+    --accent: #2563eb; --accent-ink: #ffffff; --accent-soft: #e6eefe;
+    --good: #15803d; --good-soft: #e4f6ea; --bad: #b42318; --bad-soft: #fde8e6;
+    --note: #b45309; --note-soft: #fff4e0; --cartA: #2563eb; --cartB: #dc2626; --track: #9aa3b5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f172a; --card: #1e293b; --ink: #e8edf6; --muted: #9aa6bc; --line: #334155;
+      --accent: #60a5fa; --accent-ink: #0b1220; --accent-soft: #1e3a5f;
+      --good: #4ade80; --good-soft: #14321f; --bad: #f87171; --bad-soft: #3b1717;
+      --note: #fbbf24; --note-soft: #3a2a0c; --cartA: #60a5fa; --cartB: #f87171; --track: #64748b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f172a; --card: #1e293b; --ink: #e8edf6; --muted: #9aa6bc; --line: #334155;
+    --accent: #60a5fa; --accent-ink: #0b1220; --accent-soft: #1e3a5f;
+    --good: #4ade80; --good-soft: #14321f; --bad: #f87171; --bad-soft: #3b1717;
+    --note: #fbbf24; --note-soft: #3a2a0c; --cartA: #60a5fa; --cartB: #f87171; --track: #64748b;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 19px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: pointer; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .kicker { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .theme-btn { min-height: 48px; min-width: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 15px; }
+  .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0 4px; }
+  .progress > div { height: 100%; background: var(--accent); width: 0; transition: width .25s; }
+  .stepcount { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; margin-bottom: 16px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 24px; line-height: 1.25; margin: 0 0 12px; }
+  p { margin: 0 0 14px; }
+  .muted { color: var(--muted); }
+  .notes-tag { display: inline-block; font-size: 14px; font-weight: 700; color: var(--note); background: var(--note-soft); border-radius: 8px; padding: 4px 10px; margin-bottom: 10px; }
+  .notes-box { border-left: 5px solid var(--note); background: var(--note-soft); border-radius: 10px; padding: 12px 14px; margin: 14px 0; }
+  .eq { font-size: 34px; font-weight: 800; text-align: center; margin: 10px 0 6px; letter-spacing: .02em; }
+  .big-btn { display: block; width: 100%; min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 12px 16px; text-align: left; margin: 10px 0; font-size: 19px; }
+  .big-btn.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .big-btn.right { border-color: var(--good); background: var(--good-soft); }
+  .big-btn.wrong { border-color: var(--bad); background: var(--bad-soft); }
+  .primary { min-height: 56px; border-radius: 14px; border: none; background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 0 22px; font-size: 19px; }
+  .primary:disabled { opacity: .4; }
+  .ghost { min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 20px; font-weight: 600; }
+  .feedback { border-radius: 12px; padding: 12px 14px; margin-top: 12px; display: none; }
+  .feedback.show { display: block; }
+  .feedback.good { background: var(--good-soft); border: 1px solid var(--good); }
+  .feedback.bad { background: var(--bad-soft); border: 1px solid var(--bad); }
+  .reveal { display: none; }
+  .reveal.show { display: block; animation: fade .25s; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .step-line { border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 12px; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { fill: var(--ink); font-family: inherit; }
+  .slider-row { margin: 16px 0; }
+  .slider-row label { display: flex; justify-content: space-between; font-weight: 600; }
+  input[type=range] { width: 100%; height: 44px; -webkit-appearance: none; appearance: none; background: transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height: 8px; background: var(--line); border-radius: 99px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); margin-top: -14px; border: 3px solid var(--card); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  input[type=range]::-moz-range-track { height: 8px; background: var(--line); border-radius: 99px; }
+  input[type=range]::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); border: 3px solid var(--card); }
+  .readout { text-align: center; font-size: 24px; font-weight: 800; margin-top: 6px; }
+  .num-row { display: flex; gap: 10px; align-items: stretch; margin: 12px 0; }
+  .sign-btn { min-width: 64px; min-height: 60px; border-radius: 14px; border: 2px solid var(--accent); background: var(--accent-soft); font-size: 28px; font-weight: 800; }
+  .num-input { flex: 1; min-height: 60px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 14px; font-size: 24px; min-width: 0; }
+  .units { align-self: center; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .text-input { width: 100%; min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 12px 14px; font-size: 20px; }
+  textarea.text-input { min-height: 90px; resize: vertical; }
+  table.wx { width: 100%; border-collapse: collapse; font-size: 17px; margin: 8px 0; }
+  table.wx th, table.wx td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; }
+  nav.bottom {
+    position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  nav.bottom .inner { max-width: 720px; margin: 0 auto; display: flex; gap: 12px; }
+  nav.bottom .ghost { flex: 0 0 auto; }
+  nav.bottom .primary { flex: 1; }
+  .hint { font-size: 16px; color: var(--muted); margin-top: 8px; }
+  /* Results card */
+  .results { border: 3px solid var(--accent); }
+  .results h2 { margin-bottom: 4px; }
+  .res-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .res-row:last-child { border-bottom: none; }
+  .badge { font-weight: 700; white-space: nowrap; }
+  .badge.g { color: var(--good); } .badge.y { color: var(--note); } .badge.r { color: var(--bad); }
+  .score-big { font-size: 44px; font-weight: 800; color: var(--accent); line-height: 1; }
+  .check-row { display: flex; gap: 12px; align-items: center; min-height: 56px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 14px; margin: 10px 0; background: var(--card); width: 100%; text-align: left; }
+  .check-row .box { width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--accent); flex: 0 0 auto; display: grid; place-items: center; font-weight: 800; }
+  .check-row.on .box { background: var(--accent); color: var(--accent-ink); }
+  .shot-tip { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-size: 17px; }
+  section.step { display: none; }
+  section.step.active { display: block; }
+  .back-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: none; font-weight: 600; font-size: 16px; }
+  /* Teacher view (?teacher): every part at once, answers shown */
+  .teacher-banner { display: none; background: var(--note-soft); border: 2px solid var(--note); border-radius: 14px; padding: 14px 16px; margin: 8px 0 16px; font-size: 17px; }
+  .teacher-banner a { color: var(--accent); font-weight: 700; }
+  .part-label { display: none; font-size: 14px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 26px 0 8px; }
+  .teacher-note { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 16px; }
+  .teacher-note ul { margin: 6px 0 0; padding-left: 20px; }
+  body.teacher { padding-bottom: 32px; }
+  body.teacher section.step { display: block; }
+  body.teacher .teacher-banner, body.teacher .part-label { display: block; }
+  body.teacher nav.bottom, body.teacher .progress, body.teacher .stepcount, body.teacher #dirReveal, body.teacher #wxNext { display: none !important; }
+  /* ---- School theme: maroon & gold accents (sample C) ---- */
+  :root, :root[data-theme="light"] { --accent: #7a1f2e; --accent-soft: #f6e9eb; --accent-ink: #ffffff; --gold: #e8bf55; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --accent: #c05467; --accent-soft: #3b1a21; --accent-ink: #ffffff; }
+  }
+  :root[data-theme="dark"] { --accent: #c05467; --accent-soft: #3b1a21; --accent-ink: #ffffff; }
+  .card { border-top: 5px solid var(--gold); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .back-link, :root:not([data-theme="light"]) .score-big, :root:not([data-theme="light"]) .teacher-banner a { color: #e6a3ae; } }
+  :root[data-theme="dark"] .back-link, :root[data-theme="dark"] .score-big, :root[data-theme="dark"] .teacher-banner a { color: #e6a3ae; }
+
+  .wx th, .wx td { vertical-align: top; }
+  svg[data-bars] text { fill: var(--ink); }
+  .modes { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
+  .mode { flex:1; min-height:46px; border-radius:12px; border:2px solid var(--line); background:var(--card); color:var(--ink); font-size:17px; font-weight:700; }
+  .mode.on { border-color:var(--accent); background:var(--accent-soft); }
+  #cv { display:block; width:100%; border:1px solid var(--line); border-radius:12px; background:var(--card); touch-action:manipulation; }
+  .ctrl-row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+  .ctrl-row .primary, .ctrl-row .ghost { min-height:48px; padding:0 18px; }
+  .chk { display:flex; gap:6px; align-items:center; font-size:16px; }
+  .chk input { width:22px; height:22px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width: 760px) { .two { grid-template-columns:1fr; } }
+  #tbl td, #tbl th { text-align:center; }
+  body { padding-bottom: 24px; }
+</style>
+<script src="../../look/dark.js"></script>
+</head>
+<body>
+<div class="wrap" style="max-width:1100px">
+  <a class="back-link" href="index.html">← Unit 4: Momentum</a>
+  <header class="top">
+    <div class="kicker">AP Physics 1 · Unit 4 · Simulation</div>
+    <button class="theme-btn" id="themeBtn" aria-label="Switch light or dark mode">Theme: Auto</button>
+  </header>
+  <div class="card">
+    <h1 style="margin-bottom:4px">The Center of Mass Keeps Going</h1>
+    <p class="muted" style="margin-top:0">Set the carts, press Play, and watch the gold center-of-mass marker. Its dots are dropped every 0.25 s, so even spacing means a constant velocity.</p>
+    <div class="modes" role="tablist">
+      <button class="mode on" data-mode="explode" role="tab">Explosion on the move</button>
+      <button class="mode" data-mode="collide" role="tab">Collision</button>
+    </div>
+    <canvas id="cv" aria-label="Two carts on a track with the center of mass marked above them"></canvas>
+    <div class="ctrl-row">
+      <button class="primary" id="playBtn">▶ Play</button>
+      <button class="ghost" id="eventBtn">💥 Explode now</button>
+      <button class="ghost" id="resetBtn">↺ Reset</button>
+      <label class="chk"><input type="checkbox" id="showCom" checked> Show center of mass</label>
+      <label class="chk"><input type="checkbox" id="slowMo"> Slow motion</label>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h2 style="font-size:20px;margin-top:0">Settings</h2>
+      <div class="slider-row"><label for="sMa">Cart A mass (red): <strong id="vMa"></strong></label><input type="range" id="sMa" min="0.5" max="3" step="0.5" value="1"></div>
+      <div class="slider-row"><label for="sMb">Cart B mass (blue): <strong id="vMb"></strong></label><input type="range" id="sMb" min="0.5" max="3" step="0.5" value="2"></div>
+      <div id="setExplode">
+        <div class="slider-row"><label for="sVi">Starting velocity (together): <strong id="vVi"></strong></label><input type="range" id="sVi" min="-1" max="2" step="0.5" value="1"></div>
+        <div class="slider-row"><label for="sLoc">Explosion point (center of mass): <strong id="vLoc"></strong></label><input type="range" id="sLoc" min="2" max="8" step="0.5" value="4"></div>
+        <div class="slider-row"><label for="sKick">Spring strength (how fast they separate): <strong id="vKick"></strong></label><input type="range" id="sKick" min="0" max="4" step="0.5" value="3"></div>
+      </div>
+      <div id="setCollide" hidden>
+        <div class="slider-row"><label for="sVa">Cart A starting velocity: <strong id="vVa"></strong></label><input type="range" id="sVa" min="-2" max="3" step="0.5" value="2"></div>
+        <div class="slider-row"><label for="sVb">Cart B starting velocity: <strong id="vVb"></strong></label><input type="range" id="sVb" min="-3" max="2" step="0.5" value="0"></div>
+        <div class="slider-row"><label for="sE">Bounciness: <strong id="vE"></strong></label><input type="range" id="sE" min="0" max="1" step="0.25" value="0.5"></div>
+      </div>
+      <p class="hint">Right is +. Changing a setting resets the run.</p>
+    </div>
+    <div class="card">
+      <h2 style="font-size:20px;margin-top:0">Before and after</h2>
+      <table class="wx" id="tbl" style="font-size:17px;width:100%">
+        <tr><th></th><th>Before</th><th>After</th></tr>
+        <tr><td>v<sub>A</sub> (m/s)</td><td id="bA"></td><td id="aA"></td></tr>
+        <tr><td>v<sub>B</sub> (m/s)</td><td id="bB"></td><td id="aB"></td></tr>
+        <tr><td><strong>v<sub>CoM</sub> (m/s)</strong></td><td id="bC"></td><td id="aC"></td></tr>
+        <tr><td>Total p (kg·m/s)</td><td id="bP"></td><td id="aP"></td></tr>
+        <tr><td>Total KE (J)</td><td id="bK"></td><td id="aK"></td></tr>
+      </table>
+      <p class="hint" style="text-align:left" id="why"></p>
+    </div>
+  </div>
+  <footer class="ver" style="text-align:center;font-size:11px;color:var(--muted);margin:24px 0 8px">Center of Mass Simulation · Version 1.0 · Updated Dec 29, 2026</footer>
+</div>
+
+<script>
+(function () {
+  // ---------- Theme ----------
+  var root = document.documentElement, themeBtn = document.getElementById('themeBtn');
+  var modes = ['auto', 'light', 'dark'], mode = 'auto';
+  try { mode = localStorage.getItem('lp-theme') || 'auto'; } catch (e) {}
+  function applyTheme() {
+    if (mode === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', mode);
+    themeBtn.textContent = 'Theme: ' + mode.charAt(0).toUpperCase() + mode.slice(1);
+  }
+  themeBtn.addEventListener('click', function () {
+    mode = modes[(modes.indexOf(mode) + 1) % 3];
+    try { localStorage.setItem('lp-theme', mode); } catch (e) {}
+    applyTheme(); draw();
+  });
+  applyTheme();
+
+  var $ = function (id) { return document.getElementById(id); };
+  var cv = $('cv'), ctx = cv.getContext('2d');
+  var L = 10, CART = 0.8, DOT_DT = 0.25;
+  var simMode = 'explode', S = null, running = false, last = 0;
+
+  function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#888'; }
+  function f(x, d) { var r = x.toFixed(d === undefined ? 2 : d); if (Math.abs(x) < 0.005) r = (0).toFixed(d === undefined ? 2 : d); return (x > 0.004 ? '+' : '') + r.replace('-', '−'); }
+  function val(id) { return +$(id).value; }
+
+  // ---------- State ----------
+  function reset() {
+    running = false; $('playBtn').textContent = '▶ Play';
+    var mA = val('sMa'), mB = val('sMb'), M = mA + mB;
+    $('vMa').textContent = mA.toFixed(1) + ' kg'; $('vMb').textContent = mB.toFixed(1) + ' kg';
+    if (simMode === 'explode') {
+      var vi = val('sVi'), kick = val('sKick'), loc = val('sLoc');
+      $('vVi').textContent = f(vi, 1) + ' m/s'; $('vKick').textContent = kick.toFixed(1) + ' m/s'; $('vLoc').textContent = loc.toFixed(1) + ' m';
+      var xc = vi > 0 ? Math.min(1.0, loc) : vi < 0 ? Math.max(9.0, loc) : loc;
+      S = { t: 0, mA: mA, mB: mB, vA: vi, vB: vi, xA: xc - CART / 2, xB: xc + CART / 2, done: false,
+            loc: loc, before: [vi, vi], after: [vi - mB / M * kick, vi + mA / M * kick], dots: [], nextDot: 0, flash: 0, word: 'Explosion!' };
+    } else {
+      var va = val('sVa'), vb = val('sVb'), e = val('sE');
+      $('vVa').textContent = f(va, 1) + ' m/s'; $('vVb').textContent = f(vb, 1) + ' m/s';
+      $('vE').textContent = e.toFixed(2) + (e === 0 ? ' (stick)' : e === 1 ? ' (elastic)' : '');
+      var vcm = (mA * va + mB * vb) / M;
+      var vA2 = vcm - mB * e * (va - vb) / M, vB2 = vcm + mA * e * (va - vb) / M;
+      S = { t: 0, mA: mA, mB: mB, vA: va, vB: vb, xA: 2.0, xB: 7.0, done: false, evT: null,
+            before: [va, vb], after: [vA2, vB2], willHit: va > vb, dots: [], nextDot: 0, flash: 0, word: e === 0 ? 'Collision: they stick!' : 'Collision!' };
+    }
+    $('eventBtn').hidden = simMode !== 'explode';
+    $('eventBtn').disabled = false;
+    table(); draw();
+  }
+  function xcm() { return (S.mA * S.xA + S.mB * S.xB) / (S.mA + S.mB); }
+
+  function table() {
+    var M = S.mA + S.mB, b = S.before, a = S.after;
+    function row(v) { return { c: (S.mA * v[0] + S.mB * v[1]) / M, p: S.mA * v[0] + S.mB * v[1], k: 0.5 * S.mA * v[0] * v[0] + 0.5 * S.mB * v[1] * v[1] }; }
+    var B = row(b), A = row(a), happened = S.done || S.flash > 0 || S.evDone;
+    $('bA').textContent = f(b[0]); $('bB').textContent = f(b[1]); $('bC').textContent = f(B.c); $('bP').textContent = f(B.p); $('bK').textContent = B.k.toFixed(2);
+    var show = happened || !running && S.t > 0 && S.evDone;
+    $('aA').textContent = S.evDone ? f(a[0]) : '?'; $('aB').textContent = S.evDone ? f(a[1]) : '?';
+    $('aC').textContent = S.evDone ? f(A.c) : '?'; $('aP').textContent = S.evDone ? f(A.p) : '?'; $('aK').textContent = S.evDone ? A.k.toFixed(2) : '?';
+    var why = '';
+    if (S.evDone) {
+      why = 'The center of mass moves at ' + f(A.c) + ' m/s before and after: the push between the carts is internal, so the total momentum (= total mass × v<sub>CoM</sub>) can\'t change. ';
+      why += A.k > B.k + 0.005 ? 'KE went up: the spring supplied it.' : A.k < B.k - 0.005 ? 'KE went down: some became heat and sound.' : 'KE stayed the same: elastic.';
+    } else if (simMode === 'collide' && !S.willHit) {
+      why = 'With these velocities the carts never meet. Make cart A faster than cart B.';
+    } else why = 'Predict: after the ' + (simMode === 'explode' ? 'explosion' : 'collision') + ', will the center of mass speed up, slow down, or keep the same velocity?';
+    $('why').innerHTML = why;
+  }
+
+  // ---------- Physics ----------
+  function step(dt) {
+    if (S.done) return;
+    S.t += dt;
+    S.xA += S.vA * dt; S.xB += S.vB * dt;
+    if (!S.evDone) {
+      if (simMode === 'explode') { var xc2 = xcm(), v0 = S.before[0]; if (S.forceNow || (v0 > 0 && xc2 >= S.loc) || (v0 < 0 && xc2 <= S.loc) || (v0 === 0 && S.t >= 0.6)) fire(); }
+      if (simMode === 'collide' && S.xB - S.xA <= CART) { var over = CART - (S.xB - S.xA); S.xA -= over * S.mB / (S.mA + S.mB); S.xB += over * S.mA / (S.mA + S.mB); fire(); }
+    }
+    while (S.t >= S.nextDot) { S.dots.push(xcm() - (S.t - S.nextDot) * ((S.mA * S.vA + S.mB * S.vB) / (S.mA + S.mB))); S.nextDot += DOT_DT; }
+    if (S.flash > 0) S.flash -= dt;
+    var lo = Math.min(S.xA, S.xB) - CART / 2, hi = Math.max(S.xA, S.xB) + CART / 2;
+    if (lo < 0 || hi > L || S.t > 12) { S.done = true; running = false; $('playBtn').textContent = '▶ Play'; }
+  }
+  function fire() {
+    S.vA = S.after[0]; S.vB = S.after[1]; S.evDone = true; S.flash = 0.8;
+    $('eventBtn').disabled = true; table();
+  }
+
+  // ---------- Drawing ----------
+  var W = 0, H = 0, PAD = 24;
+  function resize() {
+    var w = cv.clientWidth, dpr = window.devicePixelRatio || 1;
+    W = Math.max(320, w); H = W < 600 ? 240 : 290;
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw();
+  }
+  function px(x) { return PAD + x / L * (W - 2 * PAD); }
+  function arrow(x, y, v, color) {
+    if (Math.abs(v) < 0.01) { ctx.fillStyle = css('--muted'); ctx.font = '600 14px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('at rest', x, y + 5); return; }
+    var len = v * 26, d = v > 0 ? 1 : -1;
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + len + d * 10, y); ctx.lineTo(x + len, y - 7); ctx.lineTo(x + len, y + 7); ctx.fill();
+    ctx.font = '700 14px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = css('--ink');
+    ctx.fillText(f(v, 2) + ' m/s', x + len / 2, y - 10);
+  }
+  function draw() {
+    if (!S || !W) return;
+    ctx.clearRect(0, 0, W, H);
+    var trackY = H - 40, gold = '#c9971c';
+    // track + meter ticks
+    ctx.strokeStyle = css('--track'); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(PAD, trackY); ctx.lineTo(W - PAD, trackY); ctx.stroke();
+    ctx.fillStyle = css('--muted'); ctx.font = '12px system-ui,sans-serif'; ctx.textAlign = 'center';
+    for (var m = 0; m <= L; m++) { ctx.fillRect(px(m) - 0.5, trackY, 1, 6); ctx.fillText(m + ' m', px(m), trackY + 20); }
+    // explosion point marker
+    if (simMode === 'explode') {
+      var ex = px(S.loc); ctx.strokeStyle = css('--accent'); ctx.lineWidth = 2; ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.moveTo(ex, trackY + 4); ctx.lineTo(ex, trackY - 120); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = css('--accent'); ctx.font = '700 13px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(S.evDone ? 'exploded here' : 'explodes here', ex, trackY - 126);
+    }
+    // carts
+    [[S.xA, S.mA, S.vA, '--cartB', 'A'], [S.xB, S.mB, S.vB, '--cartA', 'B']].forEach(function (c) {
+      var w = px(CART) - px(0), h = 22 + c[1] * 10, x = px(c[0]) - w / 2;
+      ctx.fillStyle = css(c[3]); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, trackY - h - 6, w, h, 6) : ctx.rect(x, trackY - h - 6, w, h); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + w * 0.25, trackY - 4, 5, 0, 7); ctx.arc(x + w * 0.75, trackY - 4, 5, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.min(14, Math.floor(w / 5)) + 'px system-ui,sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(c[4] + ' ' + c[1].toFixed(1) + ' kg', px(c[0]), trackY - 6 - h / 2 + 5);
+      arrow(px(c[0]), trackY - h - 22, c[2], css(c[3]));
+    });
+    // center of mass
+    if ($('showCom').checked) {
+      var cy = 34, cx = px(xcm()), vcm = (S.mA * S.vA + S.mB * S.vB) / (S.mA + S.mB);
+      ctx.fillStyle = gold; S.dots.forEach(function (d) { ctx.beginPath(); ctx.arc(px(d), cy, 3.5, 0, 7); ctx.fill(); });
+      ctx.strokeStyle = gold; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(cx, cy + 10); ctx.lineTo(cx, trackY - 10); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(cx, cy - 10); ctx.lineTo(cx + 10, cy); ctx.lineTo(cx, cy + 10); ctx.lineTo(cx - 10, cy); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = css('--ink'); ctx.font = '700 15px system-ui,sans-serif'; ctx.textAlign = cx > W - 170 ? 'right' : 'left';
+      ctx.fillText('CoM  ' + f(vcm, 2) + ' m/s', cx + (cx > W - 170 ? -16 : 16), cy + 5);
+    }
+    if (S.flash > 0) { ctx.fillStyle = css('--accent'); ctx.font = '800 22px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(S.word, W / 2, 80); }
+    if (S.done) { ctx.fillStyle = css('--muted'); ctx.font = '600 15px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('A cart reached the end of the track. Press Reset to run again.', W / 2, 100); }
+  }
+
+  // ---------- Loop ----------
+  function loop(ts) {
+    if (!running) return;
+    var dt = Math.min(0.05, (ts - last) / 1000); last = ts;
+    step(dt * ($('slowMo').checked ? 0.35 : 1)); draw();
+    if (running) requestAnimationFrame(loop);
+  }
+  $('playBtn').addEventListener('click', function () {
+    if (S.done) reset();
+    running = !running; this.textContent = running ? '❚❚ Pause' : '▶ Play';
+    if (running) { last = performance.now(); requestAnimationFrame(loop); }
+  });
+  $('resetBtn').addEventListener('click', reset);
+  $('eventBtn').addEventListener('click', function () { if (!S.evDone) { S.forceNow = true; if (!running) { fire(); draw(); } } });
+  $('showCom').addEventListener('change', draw);
+  ['sMa', 'sMb', 'sVi', 'sLoc', 'sKick', 'sVa', 'sVb', 'sE'].forEach(function (id) { $(id).addEventListener('input', reset); });
+  document.querySelectorAll('.mode').forEach(function (b) {
+    b.addEventListener('click', function () {
+      simMode = b.getAttribute('data-mode');
+      document.querySelectorAll('.mode').forEach(function (x) { x.classList.toggle('on', x === b); });
+      $('setExplode').hidden = simMode !== 'explode'; $('setCollide').hidden = simMode !== 'collide';
+      reset();
+    });
+  });
+  window.addEventListener('resize', resize);
+  reset(); resize();
+})();
+</script>
+<script src="../../look/lesson.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quiz Timer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+--bg:light-dark(#f6f4f1,#141213);--card:light-dark(#fff,#1f1c1d);--ink:light-dark(#1b1718,#f2eeec);--mute:light-dark(#6b6264,#a89fa1);--line:light-dark(#e2dcd8,#352f31);
+--reg:light-dark(#7a1f2b,#e06a7b);--regbg:light-dark(#7a1f2b,#5a1820);--ext:light-dark(#8a6400,#f0c24b);--extbg:light-dark(#c9971c,#7a5a0c);--extink:light-dark(#1b1718,#fff);
+--done:light-dark(#b3261e,#ff6b5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Atkinson Hyperlegible Next","Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+.wrap{max-width:1600px;margin:0 auto;padding-block:16px 40px;padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;margin-bottom:16px}
+.tabs{display:flex;gap:4px;background:var(--line);padding:4px;border-radius:12px;flex-wrap:wrap}
+.tabs button{border:0;background:transparent}
+.tabs button[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px #0003}
+.hbtn{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ext);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage{display:grid;gap:16px}
+.clock{display:flex;align-items:center;gap:16px}
+.clock svg{width:clamp(80px,9vw,120px);height:auto;flex:none}
+#dig{font-size:clamp(28px,4vw,48px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+#date{color:var(--mute);font-size:15px}
+body.clean .clock{flex-direction:column;justify-content:center;text-align:center}
+body.clean .clock svg{width:min(60vw,340px)}
+body.clean #dig{font-size:clamp(34px,4.5vw,72px)}
+body.clean #date{font-size:clamp(15px,1.4vw,22px)}
+@media(min-width:900px){body.clean .stage{grid-template-columns:clamp(260px,30vw,520px) minmax(0,1fr);align-items:center}
+  body.clean .clock svg{width:min(100%,68vh)}}
+.timers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:700px){.timers{grid-template-columns:minmax(0,1fr)}}
+.t{border-radius:18px;background:var(--card);border:2px solid var(--line);overflow:hidden;display:flex;flex-direction:column;container-type:inline-size}
+.t .lab{color:#fff;padding:10px 18px;display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.t .lab b{font-size:clamp(20px,7cqi,34px);font-weight:800;line-height:1.1}
+@container (max-width:620px){.t .lab{flex-direction:column;align-items:flex-start}}
+.t .lab em{font-style:normal;font-weight:800;font-size:clamp(16px,4.5cqi,24px)}
+.t.reg .lab{background:var(--regbg)}.t.ext .lab{background:var(--extbg);color:var(--extink)}
+.t .big{font-size:clamp(44px,27cqi,200px);font-weight:800;font-variant-numeric:tabular-nums;text-align:center;line-height:1;padding:.14em 8px .08em;letter-spacing:-.02em;white-space:nowrap}
+.t .big.long{font-size:clamp(40px,19cqi,160px)}
+.t .big.msg{font-size:clamp(36px,15cqi,130px)}
+.t.reg .big{color:var(--reg)}.t.ext .big{color:var(--ext)}
+.t.idle .big{opacity:.4}
+.t .bar{height:14px;margin:0 18px;border-radius:7px;background:var(--line);overflow:hidden}
+.t .bar i{display:block;height:100%;width:100%;transition:width .3s linear}
+.t.reg .bar i{background:var(--reg)}.t.ext .bar i{background:var(--ext)}
+.t .meta{display:flex;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;color:var(--mute);font-size:clamp(14px,3.4cqi,18px);padding:8px 18px 14px}
+.t .meta span:first-child{color:var(--ink);font-weight:600}
+.t .row{display:flex;gap:8px;flex-wrap:wrap;padding:0 18px 18px;margin-top:auto}
+.t.done{border-color:var(--done)}
+.t.done .big{color:var(--done)!important;animation:fl 1s steps(2) infinite}
+.t.low .big{color:var(--done)!important}
+@keyframes fl{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.t.done .big{animation:none}}
+.indiv{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.indiv:empty{display:none}
+.chip{background:var(--card);border:2px solid var(--extbg);border-radius:14px;padding:10px 14px;display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap}
+.chip b{font-size:18px}.chip span{color:var(--mute);font-size:15px}
+.chip strong{font-size:22px;font-variant-numeric:tabular-nums;color:var(--ext)}
+.chip.reg{border-color:var(--regbg)}.chip.reg strong{color:var(--reg)}
+.chip.over{border-color:var(--done)}.chip.over strong{color:var(--done)}
+.chip button{min-height:36px;padding:0 10px}
+.panel{margin-top:16px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:18px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:24px 32px}
+.panel h2{font-size:17px;margin:0 0 8px}
+.panel p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.f{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.f>label{min-width:88px}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=number]{width:80px}input[type=text]{width:180px}
+label.ck{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;margin-bottom:4px}
+label.ck input{width:22px;height:22px;min-height:0;accent-color:var(--reg);flex:none}
+.r{color:var(--reg);font-weight:800}.e{color:var(--ext);font-weight:800}
+.out{font-size:22px;font-weight:800;color:var(--ext);font-variant-numeric:tabular-nums;margin:4px 0 10px}
+#log{font-size:14px;color:var(--mute);margin:8px 0 0;padding-left:18px;max-height:130px;overflow:auto}
+.setup{background:var(--card);border:2px solid var(--reg);border-radius:16px;padding:16px 20px 8px;margin-bottom:16px}
+.setup .sh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.setup h2{font-size:22px;margin:0}
+.setup p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 32px}
+body.clean .setup,body.clean .panel,body.clean .t .row,body.clean .hbtn .opt,body.clean .chip button{display:none}
+.ver{max-width:1600px;margin:0 auto;padding:0 16px 16px;text-align:center;font-size:11px;color:var(--mute);opacity:.85}
+body.clean .ver{opacity:.5}
+.thm{display:inline-flex;align-items:center;gap:6px;margin-left:12px;cursor:pointer;vertical-align:middle}
+.thm input{min-height:0;padding:0;border:0;flex:none;appearance:none;-webkit-appearance:none;width:30px;height:16px;border-radius:8px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .2s}
+.thm input::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--card);box-shadow:0 1px 2px #0004;transition:left .2s}
+.thm input:checked{background:var(--mute)}.thm input:checked::after{left:16px}
+.thm input:focus-visible{outline:2px solid var(--ext);outline-offset:2px}
+</style>
+<script src="../../look/dark.js"></script>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="tabs" id="tabs" role="tablist">
+    <button role="tab" data-view="1">Part 1</button>
+    <button role="tab" data-view="2">Part 2</button>
+    <button role="tab" data-view="all">All 4 timers</button>
+  </div>
+  <div class="hbtn">
+    <button class="opt" id="openSetup">Test setup</button>
+    <button class="pri opt" id="startP1">Start Part 1</button>
+    <button class="opt" id="pauseAll">Pause all</button>
+    <button class="opt" id="sound">Sound: on</button>
+    <button id="clean">Hide controls</button>
+    <button id="fs">Full screen</button>
+  </div>
+</header>
+
+<section class="setup" id="setup">
+  <div class="sh"><h2>Set up the test</h2><button id="closeSetup">Hide setup</button></div>
+  <div class="sg">
+    <div>
+      <p>Enter the regular time for each part. Extended time is calculated. For a one-part quiz, set Part 2 to 0.</p>
+      <div class="f"><label for="p1">Part 1</label><input type="number" id="p1" min="0" max="300" step="0.5"> min
+        <input type="text" id="n1" aria-label="Part 1 name" placeholder="Name"></div>
+      <div class="f"><label for="p2">Part 2</label><input type="number" id="p2" min="0" max="300" step="0.5"> min
+        <input type="text" id="n2" aria-label="Part 2 name" placeholder="Name"></div>
+    </div>
+    <div>
+      <div class="f"><label for="ratio">Extended ×</label><input type="number" id="ratio" min="1" max="4" step="0.25"></div>
+      <div class="out" id="extPrev"></div>
+      <label class="ck"><input type="checkbox" id="auto"> <span>Start Part 2 <span class="r">Regular</span> automatically when Part 1 Regular ends</span></label>
+      <p>Part 2 <span class="e">Extended</span> always waits for you to press Start.</p>
+    </div>
+  </div>
+  <div class="f"><button class="pri" id="apply">Set timers</button><button id="applyGo">Set timers and start Part 1</button></div>
+</section>
+
+<div class="stage">
+  <aside class="clock">
+    <svg viewBox="0 0 100 100" aria-label="Analog clock">
+      <circle cx="50" cy="50" r="47" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+      <g id="ticks"></g>
+      <line id="hh" x1="50" y1="50" x2="50" y2="29" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+      <line id="mh" x1="50" y1="50" x2="50" y2="13" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round"/>
+      <line id="sh" x1="50" y1="58" x2="50" y2="10" stroke="var(--reg)" stroke-width="1.3" stroke-linecap="round"/>
+      <circle cx="50" cy="50" r="3.2" fill="var(--reg)"/>
+    </svg>
+    <div><div id="dig">--:--</div><div id="date"></div></div>
+  </aside>
+  <main>
+    <div class="timers" id="timers"></div>
+    <div class="indiv" id="indiv"></div>
+  </main>
+</div>
+
+<div class="panel">
+  <div>
+    <h2>Individual finish time</h2>
+    <p>For a student who starts a part on their own: an extended-time student, or a late arrival on regular time. The finish time appears on screen under the timers, with buttons to adjust it.</p>
+    <div class="f"><label for="iWho">Who</label><input type="text" id="iWho" placeholder="e.g. Seat 12" maxlength="24"></div>
+    <div class="f"><label for="iPart">Part</label><select id="iPart"><option value="1">Part 1</option><option value="2">Part 2</option></select></div>
+    <label class="ck"><input type="checkbox" id="iExt" checked> <span>Extended time (uncheck for <span class="r">regular</span> time)</span></label>
+    <div class="f"><label for="iStart">Started at</label><input type="time" id="iStart"><button id="iNow">Now</button></div>
+    <div class="f"><label for="iLen">Time</label><input type="number" id="iLen" min="0" step="0.5"> min</div>
+    <div class="out" id="iOut"></div>
+    <div class="f"><button class="pri" id="iAdd">Add to screen</button></div>
+  </div>
+  <div>
+    <h2>Add time</h2>
+    <label class="ck"><input type="checkbox" id="link"> <span>When I add time to a <span class="r">Regular</span> timer, add the matching amount to that part's <span class="e">Extended</span> timer and individual finish times</span></label>
+    <p id="linkNote"></p>
+    <div class="f"><select id="addK" aria-label="Timer to add time to"></select></div>
+    <div class="f"><input type="number" id="cMin" min="-60" max="120" step="0.5" value="2" aria-label="Minutes to add"> min <button id="cAdd">Add</button></div>
+    <p>Use a negative number to take time off, for example −3 if you started the timer 3 minutes late.</p>
+    <ul id="log"></ul>
+  </div>
+</div>
+</div>
+<footer class="ver">Quiz Timer · Version 1.1 · Updated Dec 30, 2026 <label class="thm"><input type="checkbox" id="thm" role="switch"> Dark mode</label></footer>
+<script>
+{const r=document.documentElement,c=document.getElementById('thm');let t='light';
+try{const s=localStorage.getItem('lp-theme');if(s==='dark')t='dark'}catch(_){}
+const set=(v,keep)=>{r.dataset.theme=v;c.checked=v==='dark';if(keep)try{localStorage.setItem('lp-theme',v)}catch(_){}};
+set(t);c.onchange=()=>set(c.checked?'dark':'light',true)}
+</script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const MIN=60000,K=['r1','e1','r2','e2'];
+const isExt=k=>k[0]==='e',part=k=>+k[1];
+const mk=ms=>({total:ms,left:ms,end:0,run:false,added:0,done:false,started:false});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={ratio:1.5,link:true,auto:true,sound:true,view:'1',p:[20,25],names:['Multiple choice','Free response'],
+  T:{r1:mk(20*MIN),e1:mk(30*MIN),r2:mk(25*MIN),e2:mk(37.5*MIN)},ind:[],log:[],held:[]};
+try{const s=JSON.parse(localStorage.getItem('ps-quizTimer2')||'null');if(s&&s.T&&s.T.e2)S=Object.assign(S,s)}catch(_){}
+const save=()=>{try{localStorage.setItem('ps-quizTimer2',JSON.stringify(S))}catch(_){}};
+const hasP2=()=>S.p[1]>0;
+const tname=k=>`Part ${part(k)} ${isExt(k)?'Extended':'Regular'}`;
+
+const fmt=ms=>{let s=Math.ceil(Math.max(ms,0)/1000);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);s%=60;
+  return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+const fmtMin=ms=>(Math.round(ms/MIN*100)/100)+' min';
+const clock=d=>new Date(d).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const left=t=>t.run?t.end-Date.now():t.left;
+const pad=n=>String(n).padStart(2,'0');
+
+// clock face: minute ticks + numbers
+$('ticks').innerHTML=Array.from({length:60},(_,i)=>`<line x1="50" y1="5" x2="50" y2="${i%5?8:11}" stroke="var(--ink)" stroke-width="${i%5?.8:2.2}" transform="rotate(${i*6} 50 50)"/>`).join('')+
+  Array.from({length:12},(_,i)=>{const n=i+1,a=n*Math.PI/6;return `<text x="${50+31.5*Math.sin(a)}" y="${50-31.5*Math.cos(a)+3.4}" text-anchor="middle" font-size="9.5" font-weight="800" fill="var(--ink)" font-family="Atkinson Hyperlegible Next,Verdana,sans-serif">${n}</text>`}).join('');
+
+let ac;
+function beep(n){if(!S.sound)return;try{ac=ac||new AudioContext();for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+i*.45;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.start(t);o.stop(t+.4)}}catch(_){}}
+const unlock=()=>{try{ac=ac||new AudioContext();ac.resume()}catch(_){}};
+function addLog(msg){S.log.unshift(clock(Date.now())+' — '+msg);S.log=S.log.slice(0,25)}
+
+function start(k){const t=S.T[k];if(t.run||t.done&&t.left<=0)return;unlock();t.end=Date.now()+t.left;t.run=true;
+  if(!t.started)addLog(tname(k)+' started');t.started=true}
+function pause(k){const t=S.T[k];if(!t.run)return;t.left=t.end-Date.now();t.run=false}
+function add(k,ms){const t=S.T[k];if(t.run)t.end+=ms;else t.left+=ms;t.total=Math.max(t.total+ms,1000);t.added+=ms;
+  if(left(t)>0)t.done=false}
+function addTime(k,min){
+  if(!min)return;const ms=min*MIN;add(k,ms);
+  let msg=(min>0?'+':'−')+fmtMin(Math.abs(ms))+' '+tname(k);
+  if(!isExt(k)&&S.link){const em=Math.round(ms*S.ratio),p=part(k);add('e'+p,em);
+    S.ind.filter(r=>r.part===p).forEach(r=>r.end+=r.ext===false?ms:em);
+    msg+=', '+(em>0?'+':'−')+fmtMin(Math.abs(em))+' Part '+p+' Extended'}
+  addLog(msg);draw()}
+function extPrev(){const r=+$('ratio').value||1.5,a=+$('p1').value||0,b=+$('p2').value||0,f=m=>Math.round(m*r*100)/100+' min';
+  $('extPrev').textContent='Extended: Part 1 '+f(a)+(b?' · Part 2 '+f(b):'')}
+for(const id of['p1','p2','ratio'])$(id).oninput=extPrev;
+function setup(){S.setup=false;
+  S.p=[Math.max(+$('p1').value||0,0),Math.max(+$('p2').value||0,0)];S.ratio=+$('ratio').value||1.5;
+  S.names=[$('n1').value.trim(),$('n2').value.trim()];
+  K.forEach(k=>S.T[k]=mk(Math.round(S.p[part(k)-1]*MIN*(isExt(k)?S.ratio:1))));
+  S.ind=[];S.held=[];S.log=[];addLog(`Set Part 1 ${S.p[0]} min`+(hasP2()?`, Part 2 ${S.p[1]} min`:'')+` (extended ×${S.ratio})`);
+  setView('1')}
+
+function setView(v){
+  if(!hasP2())v='1';S.view=v;
+  $('tabs').hidden=!hasP2();
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-selected',b.dataset.view===v));
+  const ids=v==='all'?K:['r'+v,'e'+v];
+  $('timers').innerHTML=ids.map(k=>{const p=part(k),nm=S.names[p-1];
+    return `<section class="t ${isExt(k)?'ext':'reg'}" id="t_${k}">
+    <div class="lab"><b>${isExt(k)?'Extended':'Regular'} time</b>${hasP2()?`<em>Part ${p}${nm?' · '+esc(nm):''}</em>`:nm?`<em>${esc(nm)}</em>`:''}</div>
+    <div class="big" id="b_${k}"></div><div class="bar"><i id="g_${k}"></i></div>
+    <div class="meta"><span id="n_${k}"></span><span id="a_${k}"></span></div>
+    <div class="row"><button class="pri" data-go="${k}" id="go_${k}">Start</button>${[1,2,5,-1].map(m=>`<button data-add="${k}" data-m="${m}">${m>0?'+':'−'}${Math.abs(m)} min</button>`).join('')}</div></section>`}).join('');
+  const opts=(hasP2()?K:['r1','e1']).map(k=>`<option value="${k}">${hasP2()?tname(k):(isExt(k)?'Extended':'Regular')}</option>`).join('');
+  const cur=$('addK').value;$('addK').innerHTML=opts;if(cur&&$('addK').querySelector(`[value="${cur}"]`))$('addK').value=cur;
+  $('iPart').disabled=!hasP2();if(!hasP2())$('iPart').value='1';
+  fillLen();draw()}
+
+function fillLen(){$('iLen').value=Math.round(S.T[($('iExt').checked?'e':'r')+$('iPart').value].total/MIN*100)/100}
+
+// individual calculator
+let iNow=true;
+function iStartMs(){if(iNow)return Date.now();const v=$('iStart').value;if(!v)return Date.now();const[h,m]=v.split(':').map(Number);const d=new Date();d.setHours(h,m,0,0);return +d}
+function iPreview(){if(iNow){const d=new Date();$('iStart').value=pad(d.getHours())+':'+pad(d.getMinutes())}
+  const end=iStartMs()+(+$('iLen').value||0)*MIN;$('iOut').textContent='Ends at '+clock(end)}
+$('iNow').onclick=()=>{iNow=true;iPreview()};
+$('iStart').oninput=()=>{iNow=false;iPreview()};
+$('iLen').oninput=iPreview;
+$('iPart').onchange=$('iExt').onchange=()=>{fillLen();iPreview()};
+$('iAdd').onclick=()=>{const st=iStartMs(),len=(+$('iLen').value||0)*MIN;if(!len)return;
+  const ext=$('iExt').checked,r={id:Date.now(),who:$('iWho').value.trim()||(ext?'Extended time':'Late start'),part:+$('iPart').value,ext,start:st,end:st+len};
+  S.ind.push(r);addLog(`${r.who}: Part ${r.part} ${ext?'extended':'regular'}, ${fmtMin(len)} from ${clock(st)}, ends ${clock(r.end)}`);
+  $('iWho').value='';iNow=true;draw()};
+
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.view){setView(b.dataset.view);save()}
+  if(b.dataset.go){const k=b.dataset.go;S.T[k].run?pause(k):start(k);draw()}
+  if(b.dataset.add)addTime(b.dataset.add,+b.dataset.m);
+  if(b.dataset.rm){S.ind=S.ind.filter(r=>r.id!=b.dataset.rm);draw()}
+  if(b.dataset.ia){const r=S.ind.find(x=>x.id==b.dataset.ia);if(r){const m=+b.dataset.m;r.end+=m*MIN;addLog(`${r.who}: ${m>0?'+':'−'}${Math.abs(m)} min, now ends ${clock(r.end)}`);draw()}}
+});
+$('cAdd').onclick=()=>addTime($('addK').value,+$('cMin').value);
+function startP1(){unlock();const n=Date.now();for(const k of['r1','e1']){const t=S.T[k];if(!t.run&&!t.started&&t.left>0){t.end=n+t.left;t.run=true;t.started=true}}
+  addLog('Part 1 started (Regular and Extended)');draw()}
+$('apply').onclick=setup;
+$('applyGo').onclick=()=>{setup();startP1()};
+$('openSetup').onclick=()=>{S.setup=true;extPrev();draw();$('p1').focus()};
+$('closeSetup').onclick=()=>{S.setup=false;draw()};
+$('link').onchange=()=>{S.link=$('link').checked;draw()};
+$('auto').onchange=()=>{S.auto=$('auto').checked;draw()};
+$('startP1').onclick=startP1;
+$('pauseAll').onclick=()=>{const on=K.filter(k=>S.T[k].run);
+  if(on.length){on.forEach(pause);S.held=on;addLog('Paused all')}else if(S.held.length){S.held.forEach(start);S.held=[];addLog('Resumed')}draw()};
+$('sound').onclick=()=>{S.sound=!S.sound;unlock();draw()};
+$('clean').onclick=()=>{document.body.classList.toggle('clean');$('clean').textContent=document.body.classList.contains('clean')?'Show controls':'Hide controls'};
+$('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(_){}};
+
+let wake;
+async function keepAwake(){try{if(!wake&&K.some(k=>S.T[k].run)){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(_){}}
+
+function draw(){
+  const now=Date.now();
+  for(const k of K){const t=S.T[k];
+    if(t.run&&t.end-now<=0){t.done=true;t.run=false;t.left=0;beep(3);addLog(tname(k)+" — time's up");
+      if(k==='r1'&&S.auto&&hasP2()&&!S.T.r2.started){start('r2');addLog('Part 2 Regular started automatically');if(S.view==='1')setView('all')}}}
+  for(const k of K){const el=$('t_'+k);if(!el)continue;const t=S.T[k],l=Math.max(left(t),0);
+    const txt=t.done?"Time's up":fmt(l),b=$('b_'+k);b.textContent=txt;
+    b.className='big'+(t.done?' msg':txt.length>5?' long':'');
+    $('g_'+k).style.width=(t.total?Math.min(1,l/t.total)*100:0)+'%';
+    el.classList.toggle('done',t.done);el.classList.toggle('low',!t.done&&t.run&&l<=60000);el.classList.toggle('idle',!t.started&&!t.done);
+    $('n_'+k).textContent=t.done?'Finished':t.run?'Ends at '+clock(t.end):t.started?'Paused':(k==='e2'?'Starts when you press Start':'Not started');
+    $('a_'+k).textContent=fmt(t.total)+' total'+(t.added?` · ${t.added>0?'+':'−'}${fmtMin(Math.abs(t.added))} added`:'');
+    $('go_'+k).textContent=t.run?'Pause':t.started&&!t.done?'Resume':'Start';}
+  $('indiv').innerHTML=S.ind.map(r=>{const l=r.end-now,over=l<=0;
+    return `<div class="chip${r.ext===false?' reg':''}${over?' over':''}"><b>${esc(r.who)}</b><span>${hasP2()?'Part '+r.part+' ':''}${r.ext===false?'regular':'extended'} · started ${clock(r.start)}</span><strong>${over?"Time's up":'Ends '+clock(r.end)+' · '+fmt(l)+' left'}</strong><button data-ia="${r.id}" data-m="-1" aria-label="Take off 1 minute">−1</button><button data-ia="${r.id}" data-m="1" aria-label="Add 1 minute">+1</button><button data-rm="${r.id}" aria-label="Remove">✕</button></div>`}).join('');
+  $('link').checked=S.link;$('auto').checked=S.auto;
+  $('linkNote').textContent=S.link?`Example: +2 min Regular adds +${fmtMin(2*MIN*S.ratio)} Extended.`:'Linked adding is off. Each timer changes on its own.';
+  $('sound').textContent='Sound: '+(S.sound?'on':'off');
+  const on=K.some(k=>S.T[k].run);$('pauseAll').textContent=on||!S.held.length?'Pause all':'Resume all';
+  $('startP1').hidden=S.T.r1.started&&S.T.e1.started;
+  $('setup').hidden=!S.setup;$('openSetup').hidden=!!S.setup;
+  $('log').innerHTML=S.log.map(x=>'<li>'+esc(x)+'</li>').join('');
+  iPreview();save();
+}
+
+function tick(){
+  const d=new Date(),h=d.getHours()%12,m=d.getMinutes(),s=d.getSeconds();
+  $('hh').setAttribute('transform',`rotate(${(h+m/60)*30} 50 50)`);
+  $('mh').setAttribute('transform',`rotate(${(m+s/60)*6} 50 50)`);
+  $('sh').setAttribute('transform',`rotate(${s*6} 50 50)`);
+  $('dig').textContent=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
+  $('date').textContent=d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
+  draw();if(K.some(k=>S.T[k].run))keepAwake();
+}
+$('p1').value=S.p[0];$('p2').value=S.p[1];$('n1').value=S.names[0];$('n2').value=S.names[1];$('ratio').value=S.ratio;
+S.setup=!K.some(k=>S.T[k].started);extPrev();
+setView(S.view);tick();setInterval(tick,250);
+}
+</script>
+</body>
+</html>

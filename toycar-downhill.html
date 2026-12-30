@@ -36,7 +36,8 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}
 td{padding:4px 2px;border-bottom:1px solid var(--bd)}td:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 #insight{margin-top:10px;padding:10px;border-radius:8px;background:var(--sky);border-left:4px solid var(--ek);font-size:.9rem}
 .mu{color:var(--mu);font-size:.8rem;margin-top:8px}
-</style></head><body>
+</style><script src="look/dark.js"></script>
+</head><body>
 <h1>Toy Car Energy Lab: Downhill</h1>
 <p class="sub">Adjustable-mass car · spring A → raised smooth floor → ramp down → carpet (friction) → smooth track → bumper spring D</p>
 <div class="card">
@@ -149,4 +150,5 @@ $("reset").onclick=reset;
 $("hmaxBtn").onclick=()=>{const hm=Math.max(0,(p.W-EA)/(m*g));$("h").value=Math.min(1.5,Math.ceil(hm*100)/100).toFixed(2);setP()};
 $("defBtn").onclick=()=>{$("mass").value=0.5;$("vB").value=3;$("h").value=0.2;$("W").value=2.63;setP()};
 reset();
+addEventListener("themechange",frame);
 </script></body></html>

@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mini-Lesson 5: Pre-Lab: Balanced Torques</title>
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --ink: #172033; --muted: #5a6478; --line: #d9deea;
+    --accent: #2563eb; --accent-ink: #ffffff; --accent-soft: #e6eefe;
+    --good: #15803d; --good-soft: #e4f6ea; --bad: #b42318; --bad-soft: #fde8e6;
+    --note: #b45309; --note-soft: #fff4e0; --cartA: #2563eb; --cartB: #dc2626; --track: #9aa3b5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f172a; --card: #1e293b; --ink: #e8edf6; --muted: #9aa6bc; --line: #334155;
+      --accent: #60a5fa; --accent-ink: #0b1220; --accent-soft: #1e3a5f;
+      --good: #4ade80; --good-soft: #14321f; --bad: #f87171; --bad-soft: #3b1717;
+      --note: #fbbf24; --note-soft: #3a2a0c; --cartA: #60a5fa; --cartB: #f87171; --track: #64748b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f172a; --card: #1e293b; --ink: #e8edf6; --muted: #9aa6bc; --line: #334155;
+    --accent: #60a5fa; --accent-ink: #0b1220; --accent-soft: #1e3a5f;
+    --good: #4ade80; --good-soft: #14321f; --bad: #f87171; --bad-soft: #3b1717;
+    --note: #fbbf24; --note-soft: #3a2a0c; --cartA: #60a5fa; --cartB: #f87171; --track: #64748b;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 19px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: pointer; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .kicker { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .theme-btn { min-height: 48px; min-width: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 15px; }
+  .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0 4px; }
+  .progress > div { height: 100%; background: var(--accent); width: 0; transition: width .25s; }
+  .stepcount { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; margin-bottom: 16px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 24px; line-height: 1.25; margin: 0 0 12px; }
+  p { margin: 0 0 14px; }
+  .muted { color: var(--muted); }
+  .notes-tag { display: inline-block; font-size: 14px; font-weight: 700; color: var(--note); background: var(--note-soft); border-radius: 8px; padding: 4px 10px; margin-bottom: 10px; }
+  .notes-box { border-left: 5px solid var(--note); background: var(--note-soft); border-radius: 10px; padding: 12px 14px; margin: 14px 0; }
+  .eq { font-size: 34px; font-weight: 800; text-align: center; margin: 10px 0 6px; letter-spacing: .02em; }
+  .big-btn { display: block; width: 100%; min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 12px 16px; text-align: left; margin: 10px 0; font-size: 19px; }
+  .big-btn.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .big-btn.right { border-color: var(--good); background: var(--good-soft); }
+  .big-btn.wrong { border-color: var(--bad); background: var(--bad-soft); }
+  .primary { min-height: 56px; border-radius: 14px; border: none; background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 0 22px; font-size: 19px; }
+  .primary:disabled { opacity: .4; }
+  .ghost { min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 20px; font-weight: 600; }
+  .feedback { border-radius: 12px; padding: 12px 14px; margin-top: 12px; display: none; }
+  .feedback.show { display: block; }
+  .feedback.good { background: var(--good-soft); border: 1px solid var(--good); }
+  .feedback.bad { background: var(--bad-soft); border: 1px solid var(--bad); }
+  .reveal { display: none; }
+  .reveal.show { display: block; animation: fade .25s; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .step-line { border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 12px; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { fill: var(--ink); font-family: inherit; }
+  .slider-row { margin: 16px 0; }
+  .slider-row label { display: flex; justify-content: space-between; font-weight: 600; }
+  input[type=range] { width: 100%; height: 44px; -webkit-appearance: none; appearance: none; background: transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height: 8px; background: var(--line); border-radius: 99px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); margin-top: -14px; border: 3px solid var(--card); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  input[type=range]::-moz-range-track { height: 8px; background: var(--line); border-radius: 99px; }
+  input[type=range]::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); border: 3px solid var(--card); }
+  .readout { text-align: center; font-size: 24px; font-weight: 800; margin-top: 6px; }
+  .num-row { display: flex; gap: 10px; align-items: stretch; margin: 12px 0; }
+  .sign-btn { min-width: 64px; min-height: 60px; border-radius: 14px; border: 2px solid var(--accent); background: var(--accent-soft); font-size: 28px; font-weight: 800; }
+  .num-input { flex: 1; min-height: 60px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 14px; font-size: 24px; min-width: 0; }
+  .units { align-self: center; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .text-input { width: 100%; min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 12px 14px; font-size: 20px; }
+  textarea.text-input { min-height: 90px; resize: vertical; }
+  table.wx { width: 100%; border-collapse: collapse; font-size: 17px; margin: 8px 0; }
+  table.wx th, table.wx td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; }
+  nav.bottom {
+    position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  nav.bottom .inner { max-width: 720px; margin: 0 auto; display: flex; gap: 12px; }
+  nav.bottom .ghost { flex: 0 0 auto; }
+  nav.bottom .primary { flex: 1; }
+  .hint { font-size: 16px; color: var(--muted); margin-top: 8px; }
+  /* Results card */
+  .results { border: 3px solid var(--accent); }
+  .results h2 { margin-bottom: 4px; }
+  .res-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .res-row:last-child { border-bottom: none; }
+  .badge { font-weight: 700; white-space: nowrap; }
+  .badge.g { color: var(--good); } .badge.y { color: var(--note); } .badge.r { color: var(--bad); }
+  .score-big { font-size: 44px; font-weight: 800; color: var(--accent); line-height: 1; }
+  .check-row { display: flex; gap: 12px; align-items: center; min-height: 56px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 14px; margin: 10px 0; background: var(--card); width: 100%; text-align: left; }
+  .check-row .box { width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--accent); flex: 0 0 auto; display: grid; place-items: center; font-weight: 800; }
+  .check-row.on .box { background: var(--accent); color: var(--accent-ink); }
+  .shot-tip { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-size: 17px; }
+  section.step { display: none; }
+  section.step.active { display: block; }
+  .back-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: none; font-weight: 600; font-size: 16px; }
+  /* Teacher view (?teacher): every part at once, answers shown */
+  .teacher-banner { display: none; background: var(--note-soft); border: 2px solid var(--note); border-radius: 14px; padding: 14px 16px; margin: 8px 0 16px; font-size: 17px; }
+  .teacher-banner a { color: var(--accent); font-weight: 700; }
+  .part-label { display: none; font-size: 14px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 26px 0 8px; }
+  .teacher-note { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 16px; }
+  .teacher-note ul { margin: 6px 0 0; padding-left: 20px; }
+  body.teacher { padding-bottom: 32px; }
+  body.teacher section.step { display: block; }
+  body.teacher .teacher-banner, body.teacher .part-label { display: block; }
+  body.teacher nav.bottom, body.teacher .progress, body.teacher .stepcount, body.teacher #dirReveal, body.teacher #wxNext { display: none !important; }
+  /* ---- School theme: maroon & gold accents (sample C) ---- */
+  :root, :root[data-theme="light"] { --accent: #7a1f2e; --accent-soft: #f6e9eb; --accent-ink: #ffffff; --gold: #e8bf55; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --accent: #c05467; --accent-soft: #3b1a21; --accent-ink: #ffffff; }
+  }
+  :root[data-theme="dark"] { --accent: #c05467; --accent-soft: #3b1a21; --accent-ink: #ffffff; }
+  .card { border-top: 5px solid var(--gold); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .back-link, :root:not([data-theme="light"]) .score-big, :root:not([data-theme="light"]) .teacher-banner a { color: #e6a3ae; } }
+  :root[data-theme="dark"] .back-link, :root[data-theme="dark"] .score-big, :root[data-theme="dark"] .teacher-banner a { color: #e6a3ae; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+  .chip { flex: 1 1 auto; min-height: 52px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 14px; font-weight: 700; font-size: 17px; }
+  .chip.on { border-color: var(--accent); background: var(--accent-soft); }
+  .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; text-align: center; }
+  .trio div { border: 1px solid var(--line); border-radius: 12px; padding: 8px 4px; }
+  .trio b { display: block; font-size: 24px; line-height: 1.2; }
+  .trio span { font-size: 15px; color: var(--muted); }
+  .conv { font-size: 18px; text-align: center; border: 1px solid var(--line); border-radius: 12px; padding: 12px 8px; margin: 12px 0; line-height: 1.7; }
+  .conv s { text-decoration-color: var(--bad); text-decoration-thickness: 2px; }
+  .w { color: var(--cartA); font-weight: 800; } .al { color: var(--cartB); font-weight: 800; }
+  svg text.w { fill: var(--cartA); } svg text.al { fill: var(--cartB); }
+  .tlabel { font-weight: 700; margin: 14px 0 0; }
+  footer.ver { text-align: center; font-size: 11px; color: var(--muted); margin: 24px 0 8px; }
+  .th { color: var(--note); font-weight: 800; } svg text.th { fill: var(--note); }
+  .swap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; text-align: center; }
+  .swap div { border: 1px solid var(--line); border-radius: 12px; padding: 8px 2px; font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .swap span { display: block; font-size: 15px; font-weight: 500; color: var(--muted); }
+  table.twin { width: 100%; border-collapse: collapse; font-size: 18px; margin: 10px 0; }
+  .twin th, .twin td { border-bottom: 1px solid var(--line); padding: 10px 4px; text-align: left; } .twin td:last-child { font-weight: 800; }
+  .slider-row output { font-weight: 800; white-space: nowrap; }
+  svg text.halo { paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
+  @media (max-width: 480px) { table.twin { font-size: 16px; } svg text.halo, svg text.ax { font-size: 24px; } }
+  .sim { margin: 12px 0; } .sim svg { touch-action: pan-y; } .sim .grab { touch-action: none; cursor: grab; }
+  .sim .readout { font-size: 20px; margin-top: 10px; min-height: 1.4em; } .sim .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .todo { border: 3px dashed var(--bad); border-radius: 14px; padding: 24px; text-align: center; font-weight: 800; color: var(--bad); }
+  ol.ask { padding-left: 1.3em; margin: 8px 0 14px; } ol.ask li { margin: 4px 0; }
+  .big-btn.peek { border-color: var(--note); border-style: dashed; }
+  .feedback.why { background: var(--card); border: 2px dashed var(--note); color: var(--ink); }
+  .why-h { display: block; font-size: 15px; font-weight: 800; color: var(--note); } .why-f { display: block; font-size: 15px; margin-top: 8px; opacity: .85; }
+  .hint-step { border-left: 5px solid var(--note); background: var(--card); border-radius: 0 12px 12px 0; box-shadow: inset 0 0 0 1px var(--line); padding: 12px 14px; margin-top: 10px; } .hint-step strong:first-child { color: var(--note); margin-right: 6px; }
+  .left { font-weight: 700; white-space: nowrap; }
+  .legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 22px; font-size: 16px; font-weight: 700; margin-top: 6px; } .legend i { display: inline-block; width: 34px; vertical-align: middle; margin-right: 8px; }
+  .tq small { display: block; font-size: 14px; font-weight: 500; color: var(--muted); } .tq td:nth-child(n+2), .tq th:nth-child(n+2) { text-align: right; } .tq .off td { color: var(--muted); font-weight: 500; opacity: .75; } .tq .off td:last-child { font-style: italic; } .tq .net td { font-weight: 800; border-bottom: 0; border-top: 2px solid var(--ink); }
+</style>
+<script src="../../look/dark.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back-link" href="index.html">← Unit 5: Torque and Rotational Dynamics</a>
+  <div class="teacher-banner">
+    <strong>Teacher view.</strong> Every part is shown at once, with correct answers highlighted and the feedback students get for each wrong answer.
+    Students use the <a href="ml5-balanced-torques.html">regular lesson link</a>. · <a href="ml5-balanced-torques-notes.pdf">Notes sheet (PDF)</a>
+  </div>
+  <header class="top"><div class="kicker">AP Physics 1 · Unit 5 · Mini-Lesson 5</div><button class="theme-btn" id="themeBtn" aria-label="Switch light or dark mode">Theme: Auto</button></header>
+  <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+  <div class="stepcount" id="stepCount"></div>
+
+  <section class="step" data-title="Start">
+    <div class="card">
+      <h1>Pre-Lab: Balanced Torques</h1>
+      <p class="muted">About 13 minutes · Due before class Tuesday 1/12 (pre-lab for Lab 5.02)</p>
+      <p>Tomorrow you'll balance a real meter stick with hanging masses. Tonight you'll learn to <strong>predict</strong> where the masses go, so you can test your predictions in the lab.</p>
+      <div class="notes-box"><strong>Have your notes sheet out.</strong> When you see an orange <span class="notes-tag" style="margin:0">Notes · Box A</span> tag, fill in that box on your sheet. The diagrams are already drawn, so you only write the key ideas.</div>
+      <label for="nameInput"><strong>Your first and last name</strong></label>
+      <input id="nameInput" class="text-input" type="text" autocomplete="name" autocapitalize="words" placeholder="First Last" style="margin-top:8px">
+      <p class="hint">Your name goes on the results card you'll screenshot at the end.</p>
+    </div>
+  </section>
+
+  <section class="step" data-title="What makes it balance?">
+    <div class="card">
+      <span class="notes-tag">Notes · Box A</span>
+      <h2>What makes it balance?</h2>
+      <p>This meter stick sits on a pivot at the 50 cm mark. <strong>Drag the masses until it balances.</strong> Try to find two different ways.</p>
+      <div class="sim" data-sim="balance"><div class="todo">Interactive not built yet: balance</div></div>
+      <p>A 200 g mass hangs 10 cm left of the pivot. Where could a 100 g mass balance it?</p>
+      <div data-mc="m1a" data-gate="m1a">
+        <button class="big-btn">10 cm right of the pivot</button>
+        <button class="big-btn">20 cm right of the pivot</button>
+        <button class="big-btn">5 cm right of the pivot</button>
+      </div>
+      <div class="feedback" id="m1aFb"></div>
+      <div class="notes-box"><strong>Box A:</strong> Balanced means <strong>Στ = 0</strong>. The counterclockwise torques add up to the clockwise torques. Measure every distance <strong>from the pivot</strong>.</div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Draw the forces where they act">
+    <div class="card">
+      <span class="notes-tag">Notes · Box B</span>
+      <h2>Draw the forces where they act</h2>
+      <p>In a free-body diagram, you draw every force from one dot. For torque, that’s not enough, because <strong>where</strong> a force acts matters. So draw the whole object, and draw each force at the spot where it acts. This is called a <strong>force diagram</strong>.</p>
+      <div class="notes-box"><strong>Box B:</strong> The object’s own weight acts at its <strong>center of mass</strong>. For a uniform stick, that’s the middle. The pivot’s push acts <strong>at the pivot</strong>, so its distance is zero and it makes no torque.</div>
+      <p>Now the pivot is at the <strong>35 cm</strong> mark, and nothing hangs from the stick.</p>
+      <p><strong>Quick check:</strong> What does the stick’s own weight do?</p><div data-mc="m2a">
+        <button class="big-btn">Nothing. A stick’s own weight never matters.</button>
+        <button class="big-btn">It turns the stick clockwise.</button>
+        <button class="big-btn">It turns the stick counterclockwise.</button>
+      </div>
+      <div class="feedback" id="m2aFb"></div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Finding the balance point">
+    <div class="card">
+      <span class="notes-tag">Notes · Box C</span>
+      <h2>Finding the balance point</h2>
+      <p>The <strong>center of mass</strong> is the one spot where you could balance the whole thing. <strong>Drag the masses</strong> and watch where it goes.</p>
+      <div class="sim" data-sim="com"><div class="todo">Interactive not built yet: com</div></div>
+      <p class="eq" style="font-size:26px">x<sub>cm</sub> = (m₁x₁ + m₂x₂) / (m₁ + m₂)</p>
+      <div class="notes-box"><strong>Box C:</strong> x<sub>cm</sub> = <strong>Σmx / Σm</strong>. It’s an average position, weighted by mass, so it’s always closer to the <strong>heavier</strong> object.</div>
+      <p>This rod is so light that we ignored its mass. <strong>If the stick has mass, count it as one more object</strong>, located at its middle.</p>
+    </div>
+  </section>
+
+  <section class="step" data-title="Worked example: predict the balance">
+    <div class="card">
+      <span class="notes-tag">Notes · Box D</span>
+      <h2>Worked example: predict the balance</h2>
+      <p>A uniform meter stick is on a pivot at 50 cm. A 150 g mass hangs at the 30 cm mark. Where should a 100 g mass hang to balance it?</p><div class="wx">
+        <div class="reveal step-line"><strong>Step 1: Draw the forces.</strong> Both masses pull down. The stick’s weight and the pivot’s push both act at 50 cm, so neither makes a torque.</div>
+        <div class="reveal step-line"><strong>Step 2: Measure from the pivot.</strong> The 150 g mass is 50 − 30 = <strong>20 cm</strong> to the left.</div>
+        <div class="reveal step-line"><strong>Step 3: Balance the torques.</strong> (0.150)(g)(20) = (0.100)(g)(d). There’s a g on both sides, so it cancels.</div>
+        <div class="reveal step-line"><strong>Step 4: Solve.</strong> d = (0.150)(20)/(0.100) = <strong>30 cm</strong> to the right of the pivot</div>
+        <div class="reveal step-line"><strong>Step 5: Change it back to a mark on the stick.</strong> 50 + 30 = <strong>80 cm</strong>. The lighter mass is farther out. ✓</div>
+        <button class="ghost" style="width:100%;margin-top:12px">Tap to show the next step</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Check 1 of 2">
+    <div class="card">
+      <span class="notes-tag">Notes · Box E</span>
+      <h2>Check 1 of 2</h2>
+      <p>A uniform meter stick is on a pivot at 50 cm. A 200 g mass hangs at the 35 cm mark. At what <strong>mark on the stick</strong> should a 120 g mass hang to balance it?</p>
+      <p class="hint">Tap ± to switch the sign.</p>
+      <div class="num-row" data-check="q1"><button class="sign-btn" data-sign="q1" aria-label="Toggle positive or negative">+</button>
+        <input class="num-input" id="q1Input" type="text" inputmode="decimal" placeholder="number" autocomplete="off"><span class="units">cm mark</span></div>
+      <button class="primary" id="q1Check" style="width:100%">Check my answer</button>
+      <div class="feedback" id="q1Fb"></div>
+      <div id="q1Hints" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Check 2 of 2">
+    <div class="card">
+      <span class="notes-tag">Notes · Box E</span>
+      <h2>Check 2 of 2</h2>
+      <p>A light rod has a 6.0 kg ball at 0.20 m and a 2.0 kg ball at 1.00 m. Where is the center of mass?</p>
+      <p class="hint">Tap ± to switch the sign.</p>
+      <div class="num-row" data-check="q2"><button class="sign-btn" data-sign="q2" aria-label="Toggle positive or negative">+</button>
+        <input class="num-input" id="q2Input" type="text" inputmode="decimal" placeholder="number" autocomplete="off"><span class="units">m</span></div>
+      <button class="primary" id="q2Check" style="width:100%">Check my answer</button>
+      <div class="feedback" id="q2Fb"></div>
+      <div id="q2Hints" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Sketch for class">
+    <div class="card">
+      <span class="notes-tag">Notes · Box F</span>
+      <h2>Sketch for class: add the same amount</h2>
+      <p>A uniform meter stick on a pivot at 50 cm balances with 200 g at the 20 cm mark and 300 g at the 70 cm mark. Then you add <strong>100 g to each spot</strong>.</p><p><strong>On your notes sheet:</strong></p><ol class="ask"><li>Predict: does it still balance? If not, which side goes down?</li><li>Draw the new force diagram, with every force where it acts.</li><li>Prove your prediction with torques.</li></ol><p>There's no answer check here. <strong>Give it your best try and be ready to explain it.</strong> We'll go over it at the start of class, and you'll finish Box F then.</p>
+      <button class="check-row" id="skCheck"><span class="box"></span><span>I made a prediction and drew the force diagram in Box F</span></button>
+    </div>
+  </section>
+
+  <section class="step" data-title="Results">
+    <div class="shot-tip" style="margin:0 0 16px">
+      <strong>Last step: screenshot your results card and turn it in on OnCampus.</strong><br>
+      iPad without a Home button: press the <strong>top button + volume up</strong> together.<br>
+      iPad with a Home button: press the <strong>top button + Home button</strong> together.
+    </div>
+    <div class="card">
+      <h2>Almost done</h2>
+      <button class="check-row" id="notesCheck"><span class="box"></span><span>I filled in Boxes A–E and tried Box F</span></button>
+      <label for="confused"><strong>Still unsure about anything?</strong> <span class="muted">(optional)</span></label>
+      <textarea id="confused" class="text-input" style="margin-top:8px" placeholder="e.g., where to measure distances from"></textarea>
+    </div>
+    <div class="card results" id="resultsCard">
+      <div class="kicker">Results card · Screenshot this</div>
+      <h2>Mini-Lesson 5: Pre-Lab: Balanced Torques</h2>
+      <div class="res-row"><span id="rName" style="font-weight:700"></span><span id="rDate" class="muted"></span></div>
+      <div class="res-row"><span>Correct on first try</span><span class="score-big" id="rScore"></span></div>
+      <div class="res-row"><span>1. Where the second mass goes</span><span class="badge" id="r_q1"></span></div>
+      <div class="res-row"><span>2. Center of mass</span><span class="badge" id="r_q2"></span></div>
+      <div class="res-row"><span>Add-100-g prediction</span><span class="badge" id="r_sk"></span></div>
+      <div class="res-row"><span>Notes sheet</span><span class="badge" id="rNotes"></span></div>
+      <div class="res-row" id="rConfRow" style="display:none"><span>Unsure about: <em id="rConf"></em></span></div>
+      <div class="res-row"><span class="muted">Check code</span><span class="muted" id="rCode"></span></div>
+    </div>
+  </section>
+  <footer class="ver">Mini-Lesson 5: Pre-Lab: Balanced Torques · Version 1.1 · Updated Dec 29, 2026</footer>
+</div>
+<nav class="bottom"><div class="inner"><button class="ghost" id="backBtn">Back</button><button class="primary" id="nextBtn">Start</button></div></nav>
+
+<script>
+(function () {
+  var L = {"code": "U5ML5", "gates": ["m1a"], "checks": ["q1", "q2"], "mc": {"m1a": {"kind": "gate", "good": "<strong>Yes.<\/strong> Half the mass needs twice the distance: 200 × 10 = 100 × 20.", "opts": [{"m": "<strong>That balances the distances, not the torques.<\/strong> The 100 g mass is lighter, so where should it go?"}, {"ok": 1}, {"m": "<strong>That makes it worse.<\/strong> The lighter mass needs a longer distance, not a shorter one."}]}, "m2a": {"kind": "quick", "good": "<strong>Yes.<\/strong> The weight acts at 50 cm, which is 15 cm to the right of the pivot, so the right side goes down.", "opts": [{"m": "<strong>It only drops out when the pivot is at 50 cm.<\/strong> Where is the pivot now?"}, {"ok": 1}, {"m": "<strong>Find the 50 cm mark.<\/strong> Is it to the left or right of the pivot?"}]}}, "num": {"q1": {"ans": 75, "tol": 0.5, "show": "the 75 cm mark", "why": "200 g is 15 cm from the pivot. d = (200)(15)/120 = 25 cm to the right, which is the 75 cm mark.", "hints": ["The pivot is at 50 cm, so the 200 g mass is 15 cm from it. Set the two sides equal: (200)(15) = (120)(d).", "d = 3000/120 = 25 cm from the pivot. Which mark is that, on the other side?"], "bad": [{"v": 25, "t": 0.5, "abs": 1, "label": "25 (distance from the pivot, or the wrong side)", "m": "<strong>Is that a distance or a mark?<\/strong> The mass goes 25 cm from the pivot. Which mark is that, on the other side?", "h": 2}, {"v": 65, "t": 0.5, "abs": 1, "label": "65 (mirror image)", "m": "<strong>That would work for equal masses.<\/strong> This mass is lighter, so where should it go?", "h": 1}, {"v": 59, "t": 0.5, "abs": 1, "label": "59 (ratio upside down)", "m": "<strong>The lighter mass should be farther out.<\/strong> Check your ratio.", "h": 1}, {"v": 58.3, "t": 0.15, "abs": 1, "label": "58.3 (measured from the end)", "m": "<strong>Measure from the pivot, not the end of the stick.<\/strong> How far is 35 cm from 50 cm?", "h": 1}]}, "q2": {"ans": 0.4, "tol": 0.01, "show": "0.40 m", "why": "x<sub>cm<\/sub> = [(6.0)(0.20) + (2.0)(1.00)]/(6.0 + 2.0) = 3.20/8.0 = 0.40 m.", "hints": ["Use x<sub>cm<\/sub> = (m₁x₁ + m₂x₂)/(m₁ + m₂). Start with the top: (6.0)(0.20) + (2.0)(1.00).", "The top is 3.20 kg·m. Now divide by the total mass."], "bad": [{"v": 0.6, "t": 0.01, "abs": 1, "label": "0.60 (halfway)", "m": "<strong>That’s halfway between them.<\/strong> One ball is 3 times as heavy, so which one should it be closer to?", "h": 1}, {"v": 0.8, "t": 0.01, "abs": 1, "label": "0.80 (masses swapped)", "m": "<strong>That’s closer to the light ball.<\/strong> Match each mass with its own position.", "h": 1}, {"v": 3.2, "t": 0.02, "abs": 1, "label": "3.2 (forgot to divide)", "m": "<strong>Good start.<\/strong> Now divide by the total mass.", "h": 2}, {"v": 0.53, "t": 0.01, "abs": 1, "label": "0.53 (divided by 6)", "m": "<strong>Check what you divided by.<\/strong> What is the total mass?", "h": 1}]}}, "sketch": ["Before: 200 × 30 = 6000 and 300 × 20 = 6000, so it balances.", "After: 300 × 30 = 9000 and 400 × 20 = 8000. <strong>The 20 cm side goes down.<\/strong>", "Adding equal masses doesn’t add equal torques. The 100 g at the 20 cm mark is farther from the pivot.", "The force diagram needs four forces: two masses, the stick’s weight at 50 cm, and the pivot’s push up at 50 cm.", "Watch for: \"I added the same to both sides, so it’s still balanced.\""], "unsure": "where to measure distances from"};
+  function $(id) { return document.getElementById(id); }
+  function all(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  var TEACHER = /[?&]teacher\b/.test(location.search), CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // ---------- Theme ----------
+  var root = document.documentElement, themeBtn = $('themeBtn'), modes = ['auto', 'light', 'dark'], mode = 'auto';
+  try { mode = localStorage.getItem('lp-theme') || 'auto'; } catch (e) {}
+  function applyTheme() {
+    if (mode === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', mode);
+    themeBtn.textContent = 'Theme: ' + mode.charAt(0).toUpperCase() + mode.slice(1);
+  }
+  themeBtn.addEventListener('click', function () { mode = modes[(modes.indexOf(mode) + 1) % 3]; try { localStorage.setItem('lp-theme', mode); } catch (e) {} applyTheme(); });
+  applyTheme();
+
+  // ---------- Navigation ----------
+  var steps = all('section.step'), cur = 0, nextBtn = $('nextBtn'), backBtn = $('backBtn'), nameInput = $('nameInput');
+  var gate = {}, st = {}, notesDone = false; // gate[k]: a must-get-right question; st[k]: a scored check
+  L.gates.forEach(function (k) { gate[k] = false; });
+  L.checks.forEach(function (k) { st[k] = { first: null, right: false, tries: 0, done: false }; });
+  var sketch = false;
+  function canAdvance() {
+    if (cur === 0) return nameInput.value.trim().length >= 3;
+    return all('[data-gate]', steps[cur]).every(function (e) { return gate[e.getAttribute('data-gate')]; }) &&
+      all('[data-check]', steps[cur]).every(function (e) { return st[e.getAttribute('data-check')].done; }) &&
+      (!steps[cur].querySelector('#skCheck') || sketch);
+  }
+  function upd() { nextBtn.disabled = !canAdvance(); }
+  function render() {
+    steps.forEach(function (s, i) { s.classList.toggle('active', i === cur); });
+    $('bar').style.width = (cur / (steps.length - 1) * 100) + '%';
+    $('stepCount').textContent = 'Part ' + (cur + 1) + ' of ' + steps.length + ' · ' + steps[cur].getAttribute('data-title');
+    backBtn.style.visibility = cur === 0 ? 'hidden' : 'visible';
+    nextBtn.style.display = cur === steps.length - 1 ? 'none' : '';
+    nextBtn.textContent = cur === 0 ? 'Start' : (cur === steps.length - 2 ? 'See my results' : 'Next');
+    upd(); if (cur === steps.length - 1) buildResults(); window.scrollTo(0, 0);
+  }
+  nextBtn.addEventListener('click', function () { if (canAdvance() && cur < steps.length - 1) { cur++; render(); } });
+  backBtn.addEventListener('click', function () { if (cur > 0) { cur--; render(); } });
+  nameInput.addEventListener('input', upd);
+  function fb(id, ok, html) { var el = $(id); el.className = 'feedback show ' + (ok ? 'good' : 'bad'); el.innerHTML = html; }
+  function record(k, ok) { var s = st[k]; s.tries++; if (s.first === null) s.first = ok; if (ok) s.right = true; if (ok || s.tries >= 3) s.done = true; upd(); }
+
+  var EXPLORE = '<span class="why-f">Curious? Tap the other choices to see why they’re wrong.</span>';
+  // ---------- Multiple choice: gate (must get right), quick (practice) or check (scored, 3 tries) ----------
+  // Once it's answered, the score is locked and the other choices can be tapped to see why they're wrong.
+  Object.keys(L.mc).forEach(function (k) {
+    var M = L.mc[k], btns = all('[data-mc="' + k + '"] .big-btn'), solved = false;
+    btns.forEach(function (b, i) { b.addEventListener('click', function () {
+      if (solved) {
+        btns.forEach(function (x) { x.classList.remove('peek'); });
+        if (M.opts[i].ok) { fb(k + 'Fb', true, M.good + EXPLORE); return; }
+        b.classList.add('peek'); $(k + 'Fb').className = 'feedback show why'; $(k + 'Fb').innerHTML = '<span class="why-h">Why not this one?</span>' + M.opts[i].m + '<span class="why-f">The right answer is still in green. Looking at the others doesn’t change your score.</span>'; return;
+      }
+      var o = M.opts[i], ok = !!o.ok; btns.forEach(function (x) { x.classList.remove('right', 'wrong'); }); b.classList.add(ok ? 'right' : 'wrong');
+      if (M.kind === 'check') record(k, ok);
+      if (M.kind === 'gate' && ok) { gate[k] = true; upd(); }
+      if (ok && $(k + 'More')) $(k + 'More').classList.add('show');
+      var tail = ''; if (M.kind === 'check' && !ok && st[k].done) { btns.forEach(function (x, j) { if (M.opts[j].ok) x.classList.add('right'); }); tail = '<br><strong>The correct answer is now in green.</strong> ' + M.good + ' Tap Next to move on.'; }
+      if (ok || tail) solved = true;
+      fb(k + 'Fb', ok, (ok ? M.good : o.m + tail) + (solved ? EXPLORE : ''));
+    }); });
+  });
+
+  // ---------- Number checks: each miss names the mistake and opens the next hint. Repeating an answer doesn't use up a try ----------
+  var neg = {}, tried = {}, hintN = {};
+  function showHints(k) { $(k + 'Hints').innerHTML = L.num[k].hints.slice(0, hintN[k] || 0).map(function (h, i) { return '<div class="hint-step"><strong>Hint ' + (i + 1) + '</strong> ' + h + '</div>'; }).join(''); }
+  all('[data-sign]').forEach(function (b) { b.addEventListener('click', function () { var q = b.getAttribute('data-sign'); neg[q] = !neg[q]; b.textContent = neg[q] ? '−' : '+'; }); });
+  Object.keys(L.num).forEach(function (k) {
+    $(k + 'Check').addEventListener('click', function () {
+      if (st[k].done) return;
+      var raw = $(k + 'Input').value.replace(/−/g, '-').replace(/[^0-9.\-]/g, ''), val = parseFloat(raw), N = L.num[k];
+      if (isNaN(val)) { fb(k + 'Fb', false, 'Type a number first.'); return; }
+      if (raw.charAt(0) !== '-' && neg[k]) val = -val;
+      var ok = Math.abs(val - N.ans) <= N.tol; tried[k] = tried[k] || [];
+      if (!ok && tried[k].indexOf(val) >= 0) { fb(k + 'Fb', false, '<strong>You already tried that number,</strong> so it didn’t use up a try. ' + (hintN[k] ? 'Work through the hint below, then try again.' : 'Read the question again and change one thing.')); return; }
+      tried[k].push(val); record(k, ok);
+      if (ok) { fb(k + 'Fb', true, '<strong>Correct: ' + N.show + '.</strong> ' + N.why); return; }
+      var m = '<strong>Not yet.</strong>', lv = 1, left = 3 - st[k].tries; N.bad.some(function (b) { if (Math.abs((b.abs ? Math.abs(val) : val) - b.v) <= b.t) { m = b.m; lv = b.h; return true; } });
+      if (lv) hintN[k] = Math.min(N.hints.length, Math.max(lv, hintN[k] || 0, st[k].tries)); // b.h 0: the message is enough; 2: already past the first step
+      showHints(k); if (left > 0) m += ' <span class="left">' + left + (left === 1 ? ' try' : ' tries') + ' left.</span>';
+      fb(k + 'Fb', false, m + (st[k].done ? '<br><strong>Answer: ' + N.show + '.</strong> ' + N.why + ' Tap Next to move on.' : ''));
+    });
+  });
+
+  // ---------- Worked examples and the sketch for class ----------
+  all('.wx').forEach(function (w) {
+    var r = all('.reveal', w), i = 0, b = w.querySelector('button');
+    b.addEventListener('click', function () { if (i < r.length) r[i++].classList.add('show'); if (i >= r.length) b.style.display = 'none'; });
+  });
+  function tick(el, on) { el.classList.toggle('on', on); el.querySelector('.box').textContent = on ? '✓' : ''; }
+  if ($('skCheck')) $('skCheck').addEventListener('click', function () { sketch = !sketch; tick(this, sketch); upd(); });
+
+  // ---------- Results ----------
+  $('notesCheck').addEventListener('click', function () { notesDone = !notesDone; tick(this, notesDone); buildResults(); });
+  $('confused').addEventListener('input', buildResults);
+  function setBadge(id, t, c) { $(id).textContent = t; $(id).className = 'badge ' + c; }
+  function buildResults() {
+    var name = nameInput.value.trim(), d = new Date();
+    $('rName').textContent = name;
+    $('rDate').textContent = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    var score = L.checks.filter(function (k) { return st[k].first === true; }).length; $('rScore').textContent = score + '/' + L.checks.length;
+    L.checks.forEach(function (k) { var s = st[k]; if (s.first === true) setBadge('r_' + k, '✓ first try', 'g'); else if (s.right) setBadge('r_' + k, '✓ after ' + s.tries + ' tries', 'y'); else setBadge('r_' + k, '✗ review in class', 'r'); });
+    if ($('r_sk')) setBadge('r_sk', sketch ? '✓ ready for class' : 'not done', sketch ? 'g' : 'r');
+    setBadge('rNotes', notesDone ? '✓ done' : 'not checked', notesDone ? 'g' : 'r');
+    var c = $('confused').value.trim(); $('rConfRow').style.display = c ? '' : 'none'; $('rConf').textContent = c;
+    var s = L.code + '|' + name.toLowerCase() + '|' + score + '|' + d.toDateString(), h = 7;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1679616;
+    $('rCode').textContent = h.toString(36).toUpperCase().padStart(4, '0');
+  }
+
+  // ---------- Toolkit for interactives. Each one is sim('name', function (K) { ... }) in content/mlN-sims.js ----------
+  var U = {
+    TEACHER: TEACHER, CALM: CALM,
+    num: function (x, d) { var r = x.toFixed(d); if (parseFloat(r) === 0) r = (0).toFixed(d); return r.replace('-', '−'); },
+    sg: function (x, d) { var r = U.num(x, d); return x > 0 && parseFloat(r) !== 0 ? '+' + r : r; }, // signed: +3.0, −3.0, 0.0
+    clamp: function (x, a, b) { return Math.max(a, Math.min(b, x)); },
+    pt: function (cx, cy, r, a) { return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; }, // a in rad, counterclockwise from +x
+    line: function (x1, y1, x2, y2, c, w, more) { return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + c + '" stroke-width="' + w + '" ' + (more || '') + '/>'; },
+    text: function (x, y, s, more) { return '<text x="' + x + '" y="' + y + '" font-size="20" ' + (more || '') + '>' + s + '</text>'; }, // class="halo" keeps it readable over lines
+    arrow: function (x1, y1, x2, y2, c, w) { // straight arrow from point 1 to point 2; draws nothing if very short
+      var dx = x2 - x1, dy = y2 - y1, n = Math.sqrt(dx * dx + dy * dy); if (n < 4) return ''; var h = Math.min(20, n * 0.6), ux = dx / n, uy = dy / n, bx = x2 - ux * h, by = y2 - uy * h, k = h * 0.55;
+      return U.line(x1, y1, bx + ux * 2, by + uy * 2, c, w || 6) + '<polygon fill="' + c + '" points="' + [[x2, y2], [bx - uy * k, by + ux * k], [bx + uy * k, by - ux * k]].map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '"/>';
+    },
+    arc: function (cx, cy, r, a0, a1) { // path data for an arc from a0 to a1 (rad)
+      var s = ''; for (var i = 0, n = Math.max(2, Math.ceil(Math.abs(a1 - a0) * 12)); i <= n; i++) { var p = U.pt(cx, cy, r, a0 + (a1 - a0) * i / n); s += (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); } return s;
+    },
+    arcArrow: function (cx, cy, r, a0, a1, c, w) { var b = a1 - (a1 > a0 ? 1 : -1) * Math.min(18 / r, Math.abs(a1 - a0) * 0.6), p = U.pt(cx, cy, r, b), q = U.pt(cx, cy, r, a1); return '<path d="' + U.arc(cx, cy, r, a0, b) + '" fill="none" stroke="' + c + '" stroke-width="' + (w || 6) + '"/>' + U.arrow(p[0] - (q[0] - p[0]) * 0.3, p[1] - (q[1] - p[1]) * 0.3, q[0], q[1], c, w || 6); },
+    curve: function (fn, X, Y, a, b) { var s = ''; for (var i = 0; i <= 60; i++) { var t = a + (b - a) * i / 60; s += (i ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(fn(t)).toFixed(1); } return s; }
+  };
+  var C = { force: 'var(--cartB)', angle: 'var(--note)', omega: 'var(--cartA)', good: 'var(--good)', ink: 'var(--ink)', muted: 'var(--muted)', line: 'var(--line)', steel: '#94a3b8', dark: '#475569', wood: '#a8733f', woodDark: '#7a4f27', maroon: '#7a1f2e', gold: '#e8bf55' };
+  function sim(name, build) {
+    var box = document.querySelector('[data-sim="' + name + '"]'); if (!box) { console.error('No spot for sim ' + name); return; }
+    box.innerHTML = ''; var step = steps.indexOf(box.closest('section.step')), n = 0;
+    function add(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; box.appendChild(e); return e; }
+    var K = { C: C, box: box, add: add };
+    Object.keys(U).forEach(function (k) { K[k] = U[k]; });
+    K.visible = function () { return TEACHER || cur === step; };
+    // K.svg(w, h, label) -> el; draw with el.innerHTML = '...'. K.xy(el, event) gives viewBox coordinates.
+    K.svg = function (w, h, label) { var e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); e.setAttribute('viewBox', '0 0 ' + w + ' ' + h); e.setAttribute('role', 'img'); e.setAttribute('aria-label', label); box.appendChild(e); return e; };
+    K.xy = function (el, ev) { var r = el.getBoundingClientRect(), v = el.viewBox.baseVal; return [(ev.clientX - r.left) * v.width / r.width, (ev.clientY - r.top) * v.height / r.height]; };
+    // K.drag(svg, fn): fn(x, y, 'start'|'move'|'end'); return false from 'start' to ignore a touch that missed.
+    K.drag = function (el, fn) {
+      var on = false; el.addEventListener('pointerdown', function (e) { var p = K.xy(el, e); on = fn(p[0], p[1], 'start') !== false; if (on) { el.setPointerCapture(e.pointerId); e.preventDefault(); } });
+      el.addEventListener('pointermove', function (e) { if (on) { var p = K.xy(el, e); fn(p[0], p[1], 'move'); } });
+      ['pointerup', 'pointercancel'].forEach(function (t) { el.addEventListener(t, function (e) { if (on) { var p = K.xy(el, e); on = false; fn(p[0], p[1], 'end'); } }); });
+      el.addEventListener('touchmove', function (e) { if (on) e.preventDefault(); }, { passive: false });
+    };
+    // K.slider({label, min, max, step, val, show: v => 'text', on: v => {}}) -> {get, set}
+    K.slider = function (o) {
+      var id = 'sl_' + name + (n++), d = add('div', 'slider-row', '<label for="' + id + '"><span>' + o.label + '</span><output></output></label><input type="range" id="' + id + '" min="' + o.min + '" max="' + o.max + '" step="' + o.step + '" value="' + o.val + '">');
+      var i = d.querySelector('input'), out = d.querySelector('output'); function sh() { out.innerHTML = o.show(+i.value); } sh();
+      i.addEventListener('input', function () { sh(); if (o.on) o.on(+i.value); });
+      return { get: function () { return +i.value; }, set: function (v) { i.value = v; sh(); } };
+    };
+    // K.chips([['key', 'Label'], ...], startKey, key => {}) -> {get, set}
+    K.chips = function (list, start, on) {
+      var d = add('div', 'chips'), v = start; function mark() { all('.chip', d).forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-k') === v); }); }
+      list.forEach(function (c) { var b = document.createElement('button'); b.className = 'chip'; b.setAttribute('data-k', c[0]); b.innerHTML = c[1]; b.addEventListener('click', function () { v = c[0]; mark(); on(v); }); d.appendChild(b); }); mark();
+      return { get: function () { return v; }, set: function (k) { v = k; mark(); } };
+    };
+    K.button = function (label, on, ghost) { var b = add('button', ghost ? 'ghost' : 'primary', label); b.style.width = '100%'; b.style.marginTop = '10px'; b.addEventListener('click', on); return b; };
+    K.readout = function () { return add('div', 'readout'); };
+    K.trio = function (labels) { var d = add('div', 'trio', labels.map(function (l) { return '<div><b></b><span>' + l + '</span></div>'; }).join('')); d.style.gridTemplateColumns = 'repeat(' + labels.length + ',1fr)'; var b = all('b', d); return function () { for (var i = 0; i < b.length; i++) b[i].innerHTML = arguments[i]; }; };
+    // K.run(dt => keepGoing) -> {start, stop, on}. Stops by itself when the student leaves the part.
+    K.run = function (stepFn, onStop) {
+      var on = false, last = 0; function f(t) { if (!on) return; if (!K.visible()) { on = false; if (onStop) onStop(); return; } var dt = last ? Math.min((t - last) / 1000, 0.1) : 0; last = t; if (stepFn(dt) === false) { on = false; if (onStop) onStop(); return; } requestAnimationFrame(f); }
+      return { start: function () { if (!on) { on = true; last = 0; requestAnimationFrame(f); } }, stop: function () { if (on) { on = false; if (onStop) onStop(); } }, on: function () { return on; } };
+    };
+    build(K);
+  }
+  // Example of a finished interactive: two masses on a rod, with the balance point. Copy its structure for new ones.
+  sim('com', function (K) {
+    var m = [2, 1], x = [0.3, 0.9], held = -1, X = function (v) { return 60 + v * 433; };
+    var svg = K.svg(640, 230, 'A light rod with two balls and a triangle at the balance point');
+    svg.style.cursor = 'grab';
+    var out = K.readout();
+    function R(i) { return 18 + m[i] * 5; }
+    function draw() {
+      var cm = (m[0] * x[0] + m[1] * x[1]) / (m[0] + m[1]), s = K.line(X(0), 100, X(1.2), 100, K.C.steel, 8, 'stroke-linecap="round"');
+      for (var v = 0; v <= 1.21; v += 0.2) s += K.line(X(v), 178, X(v), 188, K.C.muted, 2) + K.text(X(v), 210, v.toFixed(1), 'text-anchor="middle" class="ax"');
+      s += K.line(X(0), 178, X(1.2), 178, K.C.muted, 2) + K.text(590, 172, 'x (m)', 'text-anchor="middle" class="ax"');
+      s += '<polygon points="' + X(cm) + ',106 ' + (X(cm) - 24) + ',146 ' + (X(cm) + 24) + ',146" fill="' + K.C.good + '"/>' + K.line(X(cm), 146, X(cm), 178, K.C.good, 3, 'stroke-dasharray="5 4"');
+      [0, 1].forEach(function (i) { s += '<circle cx="' + X(x[i]) + '" cy="100" r="' + R(i) + '" fill="' + (i ? K.C.gold : K.C.maroon) + '" stroke="#fff" stroke-width="3"/>' + K.text(X(x[i]), 100 - R(i) - 10, m[i] + ' kg', 'text-anchor="middle" font-weight="800" class="halo"'); });
+      svg.innerHTML = s; out.innerHTML = 'x<sub>cm</sub> = <span style="color:' + K.C.good + '">' + K.num(cm, 2) + ' m</span>';
+    }
+    K.drag(svg, function (px, py, phase) {
+      if (phase === 'start') { held = Math.abs(px - X(x[0])) < Math.abs(px - X(x[1])) ? 0 : 1; if (Math.abs(px - X(x[held])) > R(held) + 22 || Math.abs(py - 100) > 70) return false; }
+      x[held] = K.clamp(Math.round((px - 60) / 433 / 0.05) * 0.05, 0, 1.2); draw();
+    });
+    [0, 1].forEach(function (i) { K.slider({ label: (i ? 'Gold' : 'Maroon') + ' ball', min: 1, max: 5, step: 1, val: m[i], show: function (v) { return v + ' kg'; }, on: function (v) { m[i] = v; draw(); } }); });
+    draw();
+  });
+
+  // Part 2: a meter stick on a stand with two hanging masses. It tilts toward the side with more torque.
+  sim('balance', function (K) {
+    var m = [200, 100], x = [30, 60], held = -1, PX = 320, PY = 150, S = 5.2, tilt = 0, sl = [], ready = false, lim = [[0, 45], [55, 100]], col = [K.C.maroon, K.C.gold], sz = [[48, 60], [44, 46]];
+    var svg = K.svg(640, 372, 'A meter stick on a pivot at 50 cm with a 200 gram mass on the left and a 100 gram mass on the right'); svg.classList.add('grab'); svg.style.cssText = 'display:block;width:100%;max-width:600px;margin:0 auto';
+    var out = K.readout(); out.style.fontSize = 'clamp(12.5px, 3.6vw, 20px)'; K.add('p', 'hint', 'Multiplying mass by distance works here because g is the same on both sides.');
+    function net() { return m[0] * (50 - x[0]) - m[1] * (x[1] - 50); } // + means counterclockwise
+    function goal() { return K.clamp(net() * 0.004, -12, 12); }
+    function at(v) { var a = tilt * Math.PI / 180, u = (v - 50) * S; return [PX + u * Math.cos(a) + 17 * Math.sin(a), PY - u * Math.sin(a) + 17 * Math.cos(a)]; } // bottom edge of the stick
+    function draw() {
+      var s = K.line(40, 346, 600, 346, K.C.muted, 3) + '<path d="M' + (PX - 5) + ' 190h10v142h-10z" fill="' + K.C.steel + '"/><path d="M' + (PX - 60) + ' 346q0 -16 60 -16t60 16z" fill="' + K.C.dark + '"/><polygon points="' + PX + ',' + (PY + 17) + ' ' + (PX - 20) + ',200 ' + (PX + 20) + ',200" fill="' + K.C.dark + '"/>';
+      s += '<g transform="rotate(' + (-tilt).toFixed(2) + ' ' + PX + ' ' + PY + ')"><rect x="' + (PX - 50 * S - 20) + '" y="' + (PY - 17) + '" width="' + (100 * S + 40) + '" height="34" rx="4" fill="#e3b778" stroke="' + K.C.woodDark + '" stroke-width="2.5"/>';
+      for (var v = 0; v <= 100; v += 5) s += K.line(PX + (v - 50) * S, PY + 17, PX + (v - 50) * S, PY + (v % 10 ? 11 : 7), K.C.woodDark, v % 10 ? 1.5 : 2.5);
+      for (v = 0; v <= 100; v += 10) s += K.text(PX + (v - 50) * S, PY + 3, v, 'text-anchor="middle" class="ax" style="fill:#3b2510;font-size:18px;font-weight:700"');
+      s += '</g>';
+      [0, 1].forEach(function (i) {
+        var p = at(x[i]), w = sz[i][0], h = sz[i][1], y = p[1] + 40;
+        s += K.line(p[0], p[1] - 1, p[0], y - 6, K.C.muted, 3) + '<circle cx="' + p[0].toFixed(1) + '" cy="' + (y - 5).toFixed(1) + '" r="5" fill="none" stroke="' + K.C.dark + '" stroke-width="3"/><rect x="' + (p[0] - w / 2).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w + '" height="' + h + '" rx="7" fill="' + col[i] + '" stroke="' + (held === i ? K.C.ink : '#fff') + '" stroke-width="2.5"/>';
+        s += '<text x="' + p[0].toFixed(1) + '" y="' + (y + h / 2 - 2).toFixed(1) + '" text-anchor="middle" style="font-size:21px;font-weight:800;fill:' + (i ? '#3b2510' : '#fff') + '">' + m[i] + '<tspan x="' + p[0].toFixed(1) + '" dy="18" style="font-size:18px">g</tspan></text>';
+      });
+      svg.innerHTML = s;
+    }
+    function say() {
+      var a = m[0] * (50 - x[0]), b = m[1] * (x[1] - 50);
+      out.innerHTML = 'Counterclockwise: 200 g × ' + (50 - x[0]) + ' cm = ' + a + '<br>Clockwise: 100 g × ' + (x[1] - 50) + ' cm = ' + b + '<br>' + (a === b ? '<span style="color:' + K.C.good + '">Balanced!</span>' : 'Not balanced');
+    }
+    var run = K.run(function (dt) { var d = goal() - tilt; if (Math.abs(d) < 0.03) { tilt = goal(); draw(); return false; } tilt += d * Math.min(1, dt * 5); draw(); });
+    function move(i, v) { x[i] = K.clamp(Math.round(v / 5) * 5, lim[i][0], lim[i][1]); say(); if (K.CALM || !ready) { tilt = goal(); } else run.start(); draw(); }
+    K.drag(svg, function (px, py, phase) {
+      if (phase === 'end') { held = -1; draw(); return; }
+      if (phase === 'start') { var a = at(x[0]), b = at(x[1]), da = Math.abs(px - a[0]), db = Math.abs(px - b[0]); held = da < db ? 0 : 1; var p = held ? b : a; if (Math.min(da, db) > 48 || py < p[1] - 45 || py > p[1] + 125) { held = -1; return false; } }
+      move(held, 50 + (px - PX) / S); sl[held].set(x[held]);
+    });
+    [0, 1].forEach(function (i) { sl[i] = K.slider({ label: m[i] + ' g mass', min: lim[i][0], max: lim[i][1], step: 5, val: x[i], show: function (v) { return v + ' cm mark'; }, on: function (v) { move(i, v); } }); });
+    move(0, x[0]); ready = true;
+  });
+
+  render();
+
+  // ---------- Teacher view: add ?teacher to the URL ----------
+  if (TEACHER) {
+    document.body.classList.add('teacher'); document.title = 'Teacher view · ' + document.title;
+    steps.forEach(function (s, i) { var l = document.createElement('div'); l.className = 'part-label'; l.textContent = 'Part ' + (i + 1) + ' of ' + steps.length + ' · ' + s.getAttribute('data-title'); s.insertBefore(l, s.firstChild); });
+    var note = function (el, html) { var x = document.createElement('div'); x.className = 'teacher-note'; x.innerHTML = html; el.parentNode.insertBefore(x, el.nextSibling); };
+    var list = function (a) { return '<ul>' + a.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; };
+    all('.reveal').forEach(function (r) { r.classList.add('show'); }); all('.wx > button').forEach(function (b) { b.style.display = 'none'; });
+    var how = { gate: 'they must get it right before Next unlocks', quick: 'practice only, not scored', check: 'up to 3 tries, then the right answer turns green' };
+    Object.keys(L.mc).forEach(function (k) {
+      var M = L.mc[k], b = all('[data-mc="' + k + '"] .big-btn'); M.opts.forEach(function (o, i) { if (o.ok) b[i].classList.add('right'); }); fb(k + 'Fb', true, M.good);
+      note($(k + 'Fb'), '<strong>Feedback for the other choices</strong> (' + how[M.kind] + '):' + list(M.opts.map(function (o, i) { return o.ok ? '' : '"' + b[i].textContent + '": ' + o.m; }).filter(Boolean)));
+    });
+    Object.keys(L.num).forEach(function (k) {
+      var N = L.num[k]; $(k + 'Input').value = String(Math.abs(N.ans)); document.querySelector('[data-sign="' + k + '"]').textContent = N.ans < 0 ? '−' : '+'; fb(k + 'Fb', true, '<strong>Answer: ' + N.show + '.</strong> ' + N.why);
+      note($(k + 'Fb'), '<strong>Feedback for wrong answers</strong> (up to 3 tries, accepts ±' + N.tol + '). After the third miss, the answer and work are shown.' + list(N.bad.map(function (b) { return b.label + ': ' + b.m; }).concat(['Anything else: "Not yet," plus the next hint'])) + '<strong>Hints</strong> (the first miss opens Hint 1, the second opens Hint 2; a student who already has the first step goes straight to Hint 2; repeating a number doesn’t use a try):' + list(N.hints));
+    });
+    if ($('skCheck')) { sketch = true; tick($('skCheck'), true); note($('skCheck'), '<strong>Answers for class</strong> (students don\'t see any of this):' + list(L.sketch)); }
+    nameInput.value = 'Sample Student'; L.checks.forEach(function (k, i) { st[k] = { first: i === 0, right: true, tries: i + 1, done: true }; });
+    notesDone = true; tick($('notesCheck'), true); $('confused').value = L.unsure; buildResults();
+    note($('resultsCard'), '<strong>Sample card</strong> showing what students screenshot for OnCampus. The check code changes with name, score, and date.');
+    window.scrollTo(0, 0);
+  }
+})();
+</script>
+<script src="../../look/lesson.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quiz Timer v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+--bg:light-dark(#f6f4f1,#141213);--card:light-dark(#fff,#1f1c1d);--ink:light-dark(#1b1718,#f2eeec);--mute:light-dark(#6b6264,#a89fa1);--line:light-dark(#e2dcd8,#352f31);
+--reg:light-dark(#7a1f2b,#e06a7b);--regbg:light-dark(#7a1f2b,#5a1820);--ext:light-dark(#8a6400,#f0c24b);--extbg:light-dark(#c9971c,#7a5a0c);--extink:light-dark(#1b1718,#fff);
+--done:light-dark(#b3261e,#ff6b5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Atkinson Hyperlegible Next","Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+.wrap{max-width:1600px;margin:0 auto;padding-block:16px 24px;padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;margin-bottom:16px}
+.tabs{display:flex;gap:4px;background:var(--line);padding:4px;border-radius:12px;flex-wrap:wrap}
+.tabs button{border:0;background:transparent}
+.tabs button[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px #0003}
+.hbtn{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--ext);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=number]{width:80px}input[type=text]{width:170px}
+label.ck{display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+label.ck input{width:22px;height:22px;min-height:0;accent-color:var(--reg);flex:none}
+
+/* setup */
+.setup{background:var(--card);border-radius:16px;padding:16px 20px;margin-bottom:16px}
+.setup h2{font-size:22px;margin:0 0 12px}
+.sg{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px 10px;align-items:center;max-width:720px}
+.sg .x{color:var(--mute)}
+.opts{display:flex;gap:4px 24px;flex-wrap:wrap;margin:8px 0 12px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:560px){.sg{grid-template-columns:auto minmax(0,1fr)}.sg .nm{grid-column:1/-1}}
+
+/* clock + timers */
+.stage{display:grid;gap:16px}
+#slot{display:none}body.clean #slot{display:flex}
+.clock{display:flex;align-items:center;gap:10px}
+.clock svg{width:56px;height:auto;flex:none}
+#dig{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+body.clean .clock{flex-direction:column;justify-content:center;text-align:center;gap:16px;width:100%}
+body.clean .clock svg{width:min(60vw,340px)}
+body.clean #dig{font-size:clamp(34px,4.5vw,72px)}
+@media(min-width:900px){body.clean .stage{grid-template-columns:clamp(260px,30vw,520px) minmax(0,1fr);align-items:center}
+  body.clean .clock svg{width:min(100%,68vh)}}
+.timers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:700px){.timers{grid-template-columns:minmax(0,1fr)}}
+.ph{grid-column:1/-1;font-size:20px;margin:8px 0 -6px}
+.ph:first-child{margin-top:0}
+.t{border-radius:18px;background:var(--card);overflow:hidden;display:flex;flex-direction:column;container-type:inline-size}
+.t .lab{color:#fff;padding:10px 18px;display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+@container (max-width:620px){.t .lab{flex-direction:column;align-items:flex-start}}
+.t .lab b{font-size:clamp(20px,7cqi,34px);font-weight:800;line-height:1.1}
+.t .lab em{font-style:normal;font-weight:800;font-size:clamp(16px,4.5cqi,24px)}
+.t.reg .lab{background:var(--regbg)}.t.ext .lab{background:var(--extbg);color:var(--extink)}
+.t .big{font-size:clamp(44px,27cqi,200px);font-weight:800;font-variant-numeric:tabular-nums;text-align:center;line-height:1;padding:.14em 8px .08em;letter-spacing:-.02em;white-space:nowrap}
+.t .big.long{font-size:clamp(40px,19cqi,160px)}
+.t .big.msg{font-size:clamp(36px,15cqi,130px)}
+.t.reg .big{color:var(--reg)}.t.ext .big{color:var(--ext)}
+.t.idle .big{opacity:.4}
+.t .meta{text-align:center;font-size:clamp(15px,3.6cqi,20px);padding:0 18px 14px;font-weight:600}
+.t .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:0 18px 16px;margin-top:auto}
+.t .row .go{min-width:104px}
+.t .row [data-add]{min-width:56px;padding:0}
+.t.done{box-shadow:inset 0 0 0 3px var(--done)}
+.t.done .big{color:var(--done)!important;animation:fl 1s steps(2) infinite}
+.t.low .big{color:var(--done)!important}
+@keyframes fl{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.t.done .big{animation:none}}
+
+/* individual finish times */
+.ind{margin-top:16px}
+.iform{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.iform h2{font-size:17px;margin:0 8px 0 0}
+#iOut{font-weight:800;font-variant-numeric:tabular-nums;color:var(--ext);min-width:9.5em}
+#iOut.reg{color:var(--reg)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.chips:empty{display:none}
+.chip{background:var(--card);border-radius:14px;padding:6px 8px 6px 14px;display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap}
+.chip b{font-size:18px}.chip span{color:var(--mute);font-size:16px;font-variant-numeric:tabular-nums}
+.chip strong{font-size:22px;font-variant-numeric:tabular-nums;color:var(--ext)}
+.chip.reg strong{color:var(--reg)}
+.chip.over strong{color:var(--done)}
+.chip button{min-height:36px;min-width:40px;padding:0 8px;border-color:transparent;background:transparent}
+.chip button:hover,.chip button:focus-visible{border-color:var(--line)}
+
+details{margin-top:16px;color:var(--mute);font-size:14px}
+summary{cursor:pointer;min-height:32px;display:inline-flex;align-items:center}
+#log{margin:6px 0 0;padding-left:18px;max-height:160px;overflow:auto}
+#log time{display:inline-block;min-width:5.5em;font-variant-numeric:tabular-nums}
+
+body.clean .setup,body.clean .iform,body.clean .t .row,body.clean .hbtn .opt,body.clean .chip button,body.clean details{display:none!important}
+.ver{max-width:1600px;margin:0 auto;padding:0 16px 16px;text-align:center;font-size:11px;color:var(--mute);opacity:.85}
+body.clean .ver{opacity:.5}
+.thm{display:inline-flex;align-items:center;gap:6px;margin-left:12px;cursor:pointer;vertical-align:middle}
+.thm input{min-height:0;padding:0;border:0;flex:none;appearance:none;-webkit-appearance:none;width:30px;height:16px;border-radius:8px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .2s}
+.thm input::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--card);box-shadow:0 1px 2px #0004;transition:left .2s}
+.thm input:checked{background:var(--mute)}.thm input:checked::after{left:16px}
+.thm input:focus-visible{outline:2px solid var(--ext);outline-offset:2px}
+</style>
+<script src="../../look/dark.js"></script>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="clock" id="clock">
+    <svg viewBox="0 0 100 100" role="img" aria-label="Analog clock">
+      <circle cx="50" cy="50" r="47" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+      <g id="ticks"></g>
+      <line id="hh" x1="50" y1="50" x2="50" y2="29" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+      <line id="mh" x1="50" y1="50" x2="50" y2="13" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round"/>
+      <line id="sh" x1="50" y1="58" x2="50" y2="10" stroke="var(--reg)" stroke-width="1.3" stroke-linecap="round"/>
+      <circle cx="50" cy="50" r="3.2" fill="var(--reg)"/>
+    </svg>
+    <div id="dig">--:--</div>
+  </div>
+  <div class="tabs" id="tabs" role="tablist">
+    <button role="tab" data-view="1">Part 1</button>
+    <button role="tab" data-view="2">Part 2</button>
+    <button role="tab" data-view="all">All 4</button>
+  </div>
+  <div class="hbtn">
+    <button class="pri opt" id="startP1">Start Part 1</button>
+    <button class="opt" id="pauseAll" title="Pauses every running timer. Press again to resume them.">Pause all</button>
+    <button class="opt" id="openSetup">Setup</button>
+    <button id="proj" title="Full screen with only the clock and timers">Projector view</button>
+  </div>
+</header>
+
+<section class="setup" id="setup">
+  <h2>Setup</h2>
+  <div class="sg">
+    <label for="p1">Part 1</label><span><input type="number" id="p1" min="0" max="300" step="0.5"> min</span>
+    <input class="nm" type="text" id="n1" aria-label="Part 1 name" placeholder="Name">
+    <label for="p2" title="Set to 0 for a one-part quiz">Part 2</label><span><input type="number" id="p2" min="0" max="300" step="0.5"> min</span>
+    <input class="nm" type="text" id="n2" aria-label="Part 2 name" placeholder="Name">
+    <label for="ratio">Extended</label><span>× <input type="number" id="ratio" min="1" max="4" step="0.25"></span>
+    <span class="x" id="extPrev"></span>
+  </div>
+  <div class="opts">
+    <label class="ck" title="Part 2 extended always waits for you to press Start"><input type="checkbox" id="auto"> Start Part 2 regular when Part 1 regular ends</label>
+    <label class="ck"><input type="checkbox" id="snd"> Beep when time is up</label>
+  </div>
+  <div class="acts">
+    <button class="pri" id="applyGo">Set times and start Part 1</button>
+    <button id="apply">Set times</button>
+    <button id="closeSetup">Cancel</button>
+  </div>
+</section>
+
+<div class="stage">
+  <aside id="slot"></aside>
+  <main>
+    <div class="timers" id="timers"></div>
+    <section class="ind">
+      <div class="iform">
+        <h2>Individual timer</h2>
+        <input type="text" id="iWho" placeholder="Seat 12" maxlength="24" aria-label="Who (shown on screen)" title="Shown on screen, so use a seat number or initials">
+        <select id="iPart" aria-label="Part"><option value="1">Part 1</option><option value="2">Part 2</option></select>
+        <label class="ck"><input type="checkbox" id="iExt" checked> Extended</label>
+        <input type="time" id="iStart" aria-label="Started at" title="Start time">
+        <button id="iNow">Now</button>
+        <span><input type="number" id="iLen" min="0" step="0.5" aria-label="Minutes"> min</span>
+        <span id="iOut"></span>
+        <button id="iAdd">Add to screen</button>
+      </div>
+      <div class="chips" id="chips"></div>
+    </section>
+    <details id="hist"><summary id="histSum">History</summary><ol id="log"></ol></details>
+  </main>
+</div>
+</div>
+<footer class="ver">Quiz Timer v2 · Version 2.2 · Updated Dec 30, 2026 <label class="thm"><input type="checkbox" id="thm" role="switch"> Dark mode</label></footer>
+<script>
+{const r=document.documentElement,c=document.getElementById('thm');let t='light';
+try{const s=localStorage.getItem('lp-theme');if(s==='dark')t='dark'}catch(_){}
+const set=(v,keep)=>{r.dataset.theme=v;c.checked=v==='dark';if(keep)try{localStorage.setItem('lp-theme',v)}catch(_){}};
+set(t);c.onchange=()=>set(c.checked?'dark':'light',true)}
+</script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const MIN=60000,K=['r1','e1','r2','e2'];
+const isExt=k=>k[0]==='e',part=k=>+k[1];
+const mk=ms=>({total:ms,left:ms,end:0,run:false,added:0,done:false,started:false});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={ratio:1.5,link:true,auto:true,sound:true,view:'1',p:[20,25],names:['Multiple choice','Free response'],
+  T:{r1:mk(20*MIN),e1:mk(30*MIN),r2:mk(25*MIN),e2:mk(37.5*MIN)},ind:[],log:[],held:[]};
+try{const s=JSON.parse(localStorage.getItem('ps-quizTimerV2')||'null');if(s&&s.T&&s.T.e2)S=Object.assign(S,s)}catch(_){}
+const save=()=>{try{localStorage.setItem('ps-quizTimerV2',JSON.stringify(S))}catch(_){}};
+const hasP2=()=>S.p[1]>0;
+const tname=k=>`Part ${part(k)} ${isExt(k)?'extended':'regular'}`;
+
+const fmt=ms=>{let s=Math.ceil(Math.max(ms,0)/1000);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);s%=60;
+  return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+const fmtMin=ms=>(Math.round(ms/MIN*100)/100)+' min';
+const clock=d=>new Date(d).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const left=t=>t.run?t.end-Date.now():t.left;
+const pad=n=>String(n).padStart(2,'0');
+
+$('ticks').innerHTML=Array.from({length:60},(_,i)=>`<line x1="50" y1="5" x2="50" y2="${i%5?8:11}" stroke="var(--ink)" stroke-width="${i%5?.8:2.2}" transform="rotate(${i*6} 50 50)"/>`).join('')+
+  Array.from({length:12},(_,i)=>{const n=i+1,a=n*Math.PI/6;return `<text x="${50+31.5*Math.sin(a)}" y="${50-31.5*Math.cos(a)+3.4}" text-anchor="middle" font-size="9.5" font-weight="800" fill="var(--ink)" font-family="Atkinson Hyperlegible Next,Verdana,sans-serif">${n}</text>`}).join('');
+
+let ac;
+function beep(n){if(!S.sound)return;try{ac=ac||new AudioContext();for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+i*.45;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.start(t);o.stop(t+.4)}}catch(_){}}
+const unlock=()=>{try{ac=ac||new AudioContext();ac.resume()}catch(_){}};
+function addLog(msg){S.log.unshift([Date.now(),msg]);S.log=S.log.slice(0,40)}
+
+function start(k){const t=S.T[k];if(t.run||t.done&&t.left<=0)return;unlock();t.end=Date.now()+t.left;t.run=true;
+  if(!t.started)addLog(tname(k)+' started');t.started=true}
+function pause(k){const t=S.T[k];if(!t.run)return;t.left=t.end-Date.now();t.run=false}
+function add(k,ms){const t=S.T[k];if(t.run)t.end+=ms;else t.left+=ms;t.total=Math.max(t.total+ms,1000);t.added+=ms;
+  if(left(t)>0)t.done=false}
+function addTime(k,min){
+  if(!min)return;const ms=min*MIN;add(k,ms);
+  let msg=(min>0?'+':'−')+fmtMin(Math.abs(ms))+' to '+tname(k);
+  if(!isExt(k)&&S.link){const em=Math.round(ms*S.ratio),p=part(k);add('e'+p,em);
+    S.ind.filter(r=>r.part===p).forEach(r=>r.end+=r.ext===false?ms:em);
+    msg+=', '+(em>0?'+':'−')+fmtMin(Math.abs(em))+' to Part '+p+' extended'}
+  addLog(msg);draw()}
+function extPrev(){const r=+$('ratio').value||1.5,a=+$('p1').value||0,b=+$('p2').value||0,f=m=>Math.round(m*r*100)/100;
+  $('extPrev').textContent=b?`${f(a)} and ${f(b)} min`:`${f(a)} min`}
+for(const id of['p1','p2','ratio'])$(id).oninput=extPrev;
+function setup(){S.setup=false;
+  S.p=[Math.max(+$('p1').value||0,0),Math.max(+$('p2').value||0,0)];S.ratio=+$('ratio').value||1.5;
+  S.names=[$('n1').value.trim(),$('n2').value.trim()];S.auto=$('auto').checked;S.sound=$('snd').checked;
+  K.forEach(k=>S.T[k]=mk(Math.round(S.p[part(k)-1]*MIN*(isExt(k)?S.ratio:1))));
+  S.ind=[];S.held=[];S.log=[];addLog(`Set Part 1 to ${S.p[0]} min`+(hasP2()?`, Part 2 to ${S.p[1]} min`:'')+`, extended ×${S.ratio}`);
+  setView('1')}
+
+const HASH={'1':'part1','2':'part2',all:'all'};
+function setView(v){
+  if(!hasP2())v='1';S.view=v;
+  try{history.replaceState(null,'','#'+HASH[v])}catch(_){}
+  $('tabs').hidden=!hasP2();
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-selected',b.dataset.view===v));
+  const pname=p=>{const nm=S.names[p-1];return hasP2()?`Part ${p}${nm?': '+esc(nm):''}`:esc(nm||'')};
+  document.querySelectorAll('[data-view]').forEach(b=>{if(b.dataset.view!=='all')b.innerHTML=pname(+b.dataset.view)});
+  const parts=v==='all'?[1,2]:[+v];
+  $('timers').innerHTML=parts.map(p=>(v==='all'||!hasP2())&&pname(p)?`<h2 class="ph">${pname(p)}</h2>`:'').map((h,i)=>h+['r','e'].map(x=>card(x+parts[i])).join('')).join('');
+  $('iPart').disabled=!hasP2();if(!hasP2())$('iPart').value='1';
+  fillLen();draw()}
+function card(k){const p=part(k),ext=isExt(k);
+    return `<section class="t ${ext?'ext':'reg'}" id="t_${k}">
+    <div class="lab"><b>${ext?'Extended':'Regular'}</b></div>
+    <div class="big" id="b_${k}"></div>
+    <div class="meta" id="n_${k}"></div>
+    <div class="row"><button class="go" data-go="${k}" id="go_${k}">Start</button>${[-1,1,2,5].map(m=>`<button data-add="${k}" data-m="${m}" aria-label="${m>0?'Add':'Take off'} ${Math.abs(m)} minute${Math.abs(m)>1?'s':''}">${m>0?'+':'−'}${Math.abs(m)}</button>`).join('')}
+    ${ext?'':`<label class="ck" title="Adds ${S.ratio}× the time to Part ${p} extended and to extended finish times"><input type="checkbox" class="lnk"> Match extended</label>`}</div></section>`}
+function fromHash(){const h=location.hash.slice(1),v=Object.keys(HASH).find(k=>HASH[k]===h);if(v&&v!==S.view)setView(v)}
+addEventListener('hashchange',fromHash);
+
+function fillLen(){$('iLen').value=Math.round(S.T[($('iExt').checked?'e':'r')+$('iPart').value].total/MIN*100)/100}
+let iNow=true;
+function iStartMs(){if(iNow)return Date.now();const v=$('iStart').value;if(!v)return Date.now();const[h,m]=v.split(':').map(Number);const d=new Date();d.setHours(h,m,0,0);return +d}
+function iPreview(){if(iNow){const d=new Date();$('iStart').value=pad(d.getHours())+':'+pad(d.getMinutes())}
+  $('iOut').textContent='Ends '+clock(iStartMs()+(+$('iLen').value||0)*MIN);$('iOut').className=$('iExt').checked?'':'reg'}
+$('iNow').onclick=()=>{iNow=true;iPreview()};
+$('iStart').oninput=()=>{iNow=false;iPreview()};
+$('iLen').oninput=iPreview;
+$('iPart').onchange=$('iExt').onchange=()=>{fillLen();iPreview()};
+$('iAdd').onclick=()=>{const st=iStartMs(),len=(+$('iLen').value||0)*MIN;if(!len)return;
+  const ext=$('iExt').checked,r={id:Date.now(),who:$('iWho').value.trim()||(ext?'Extended':'Late start'),part:+$('iPart').value,ext,start:st,end:st+len};
+  S.ind.push(r);addLog(`${r.who}: Part ${r.part} ${ext?'extended':'regular'}, ${fmtMin(len)} from ${clock(st)}, ends ${clock(r.end)}`);
+  $('iWho').value='';iNow=true;draw()};
+
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.view){setView(b.dataset.view);save()}
+  if(b.dataset.go){const k=b.dataset.go;S.T[k].run?pause(k):start(k);draw()}
+  if(b.dataset.add)addTime(b.dataset.add,+b.dataset.m);
+  if(b.dataset.rm){S.ind=S.ind.filter(r=>r.id!=b.dataset.rm);draw()}
+  if(b.dataset.ia){const r=S.ind.find(x=>x.id==b.dataset.ia);if(r){const m=+b.dataset.m;r.end+=m*MIN;addLog(`${r.who}: ${m>0?'+':'−'}${Math.abs(m)} min, now ends ${clock(r.end)}`);draw()}}
+});
+document.addEventListener('change',ev=>{if(ev.target.classList.contains('lnk')){S.link=ev.target.checked;draw()}});
+function startP1(){unlock();const n=Date.now();for(const k of['r1','e1']){const t=S.T[k];if(!t.run&&!t.started&&t.left>0){t.end=n+t.left;t.run=true;t.started=true}}
+  addLog('Part 1 started');draw()}
+function fillSetup(){$('p1').value=S.p[0];$('p2').value=S.p[1];$('n1').value=S.names[0];$('n2').value=S.names[1];$('ratio').value=S.ratio;
+  $('auto').checked=S.auto;$('snd').checked=S.sound;extPrev()}
+$('apply').onclick=setup;
+$('applyGo').onclick=()=>{setup();startP1()};
+$('openSetup').onclick=()=>{fillSetup();S.setup=true;draw();$('p1').focus()};
+$('closeSetup').onclick=()=>{S.setup=false;draw()};
+$('startP1').onclick=startP1;
+$('pauseAll').onclick=()=>{const on=K.filter(k=>S.T[k].run);
+  if(on.length){on.forEach(pause);S.held=on;addLog('Paused all')}else if(S.held.length){S.held.forEach(start);S.held=[];addLog('Resumed')}draw()};
+function projector(on){
+  document.body.classList.toggle('clean',on);
+  (on?$('slot'):document.querySelector('header')).prepend($('clock'));
+  $('proj').textContent=on?'Show controls':'Projector view';
+  try{if(on&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});
+    if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(_){}}
+$('proj').onclick=()=>projector(!document.body.classList.contains('clean'));
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('clean'))projector(false)});
+
+let wake;
+async function keepAwake(){try{if(!wake&&K.some(k=>S.T[k].run)){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(_){}}
+
+function draw(){
+  const now=Date.now();
+  for(const k of K){const t=S.T[k];
+    if(t.run&&t.end-now<=0){t.done=true;t.run=false;t.left=0;beep(3);addLog(tname(k)+': time is up');
+      if(k==='r1'&&S.auto&&hasP2()&&!S.T.r2.started){start('r2');addLog('Part 2 regular started automatically');if(S.view==='1')setView('all')}}}
+  for(const k of K){const el=$('t_'+k);if(!el)continue;const t=S.T[k],l=Math.max(left(t),0);
+    const txt=t.done?"Time's up":fmt(l),b=$('b_'+k);b.textContent=txt;
+    b.className='big'+(t.done?' msg':txt.length>5?' long':'');
+    el.classList.toggle('done',t.done);el.classList.toggle('low',!t.done&&t.run&&l<=60000);el.classList.toggle('idle',!t.started&&!t.done);
+    el.title=fmt(t.total)+' total';
+    $('n_'+k).textContent=t.done?'Finished':t.run?'Ends '+clock(t.end):t.started?'Paused':'Not started';
+    $('go_'+k).textContent=t.run?'Pause':t.started&&!t.done?'Resume':'Start';}
+  document.querySelectorAll('.lnk').forEach(c=>c.checked=S.link);
+  $('chips').innerHTML=S.ind.map(r=>{const l=r.end-now,over=l<=0,reg=r.ext===false;
+    return `<div class="chip${reg?' reg':''}${over?' over':''}" title="${reg?'Regular':'Extended'} time, started ${clock(r.start)}"><b>${esc(r.who)}</b>${hasP2()?`<span>Part ${r.part}</span>`:''}<strong>${over?"Time's up":'Ends '+clock(r.end)}</strong>${over?'':`<span>${fmt(l)} left</span>`}<button data-ia="${r.id}" data-m="-1" aria-label="Take off 1 minute">−1</button><button data-ia="${r.id}" data-m="1" aria-label="Add 1 minute">+1</button><button data-rm="${r.id}" aria-label="Remove">✕</button></div>`}).join('');
+  const on=K.some(k=>S.T[k].run);$('pauseAll').textContent=on||!S.held.length?'Pause all':'Resume all';
+  $('pauseAll').hidden=!on&&!S.held.length;
+  $('setup').hidden=!S.setup;$('openSetup').hidden=!!S.setup;
+  $('startP1').hidden=!!S.setup||(S.T.r1.started&&S.T.e1.started);
+  $('closeSetup').hidden=!K.some(k=>S.T[k].started);
+  $('hist').hidden=!S.log.length;$('histSum').textContent=`History (${S.log.length})`;
+  $('log').innerHTML=S.log.map(([t,m])=>`<li><time>${clock(t)}</time>${esc(m)}</li>`).join('');
+  iPreview();save();
+}
+
+function tick(){
+  const d=new Date(),h=d.getHours()%12,m=d.getMinutes(),s=d.getSeconds();
+  $('hh').setAttribute('transform',`rotate(${(h+m/60)*30} 50 50)`);
+  $('mh').setAttribute('transform',`rotate(${(m+s/60)*6} 50 50)`);
+  $('sh').setAttribute('transform',`rotate(${s*6} 50 50)`);
+  $('dig').textContent=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
+  draw();if(K.some(k=>S.T[k].run))keepAwake();
+}
+fillSetup();
+S.setup=!K.some(k=>S.T[k].started);
+const hv=Object.keys(HASH).find(k=>HASH[k]===location.hash.slice(1));
+setView(hv||S.view);tick();setInterval(tick,250);
+}
+</script>
+</body>
+</html>

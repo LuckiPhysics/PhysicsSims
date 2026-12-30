@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mini-Lesson 3: Series Circuits</title>
+<style>
+
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --ink: #172033; --muted: #5a6478; --line: #d9deea;
+    --accent: #2563eb; --accent-ink: #ffffff; --accent-soft: #e6eefe;
+    --good: #15803d; --good-soft: #e4f6ea; --bad: #b42318; --bad-soft: #fde8e6;
+    --note: #b45309; --note-soft: #fff4e0; --cartA: #2563eb; --cartB: #dc2626; --track: #9aa3b5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f172a; --card: #1e293b; --ink: #e8edf6; --muted: #9aa6bc; --line: #334155;
+      --accent: #60a5fa; --accent-ink: #0b1220; --accent-soft: #1e3a5f;
+      --good: #4ade80; --good-soft: #14321f; --bad: #f87171; --bad-soft: #3b1717;
+      --note: #fbbf24; --note-soft: #3a2a0c; --cartA: #60a5fa; --cartB: #f87171; --track: #64748b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f172a; --card: #1e293b; --ink: #e8edf6; --muted: #9aa6bc; --line: #334155;
+    --accent: #60a5fa; --accent-ink: #0b1220; --accent-soft: #1e3a5f;
+    --good: #4ade80; --good-soft: #14321f; --bad: #f87171; --bad-soft: #3b1717;
+    --note: #fbbf24; --note-soft: #3a2a0c; --cartA: #60a5fa; --cartB: #f87171; --track: #64748b;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 19px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: pointer; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .kicker { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .theme-btn { min-height: 48px; min-width: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 15px; }
+  .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0 4px; }
+  .progress > div { height: 100%; background: var(--accent); width: 0; transition: width .25s; }
+  .stepcount { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; margin-bottom: 16px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 24px; line-height: 1.25; margin: 0 0 12px; }
+  p { margin: 0 0 14px; }
+  .muted { color: var(--muted); }
+  .notes-tag { display: inline-block; font-size: 14px; font-weight: 700; color: var(--note); background: var(--note-soft); border-radius: 8px; padding: 4px 10px; margin-bottom: 10px; }
+  .notes-box { border-left: 5px solid var(--note); background: var(--note-soft); border-radius: 10px; padding: 12px 14px; margin: 14px 0; }
+  .eq { font-size: 34px; font-weight: 800; text-align: center; margin: 10px 0 6px; letter-spacing: .02em; }
+  .big-btn { display: block; width: 100%; min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 12px 16px; text-align: left; margin: 10px 0; font-size: 19px; }
+  .big-btn.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .big-btn.right { border-color: var(--good); background: var(--good-soft); }
+  .big-btn.wrong { border-color: var(--bad); background: var(--bad-soft); }
+  .primary { min-height: 56px; border-radius: 14px; border: none; background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 0 22px; font-size: 19px; }
+  .primary:disabled { opacity: .4; }
+  .ghost { min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 20px; font-weight: 600; }
+  .feedback { border-radius: 12px; padding: 12px 14px; margin-top: 12px; display: none; }
+  .feedback.show { display: block; }
+  .feedback.good { background: var(--good-soft); border: 1px solid var(--good); }
+  .feedback.bad { background: var(--bad-soft); border: 1px solid var(--bad); }
+  .reveal { display: none; }
+  .reveal.show { display: block; animation: fade .25s; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .step-line { border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 12px; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { fill: var(--ink); font-family: inherit; }
+  .slider-row { margin: 16px 0; }
+  .slider-row label { display: flex; justify-content: space-between; font-weight: 600; }
+  input[type=range] { width: 100%; height: 44px; -webkit-appearance: none; appearance: none; background: transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height: 8px; background: var(--line); border-radius: 99px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); margin-top: -14px; border: 3px solid var(--card); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  input[type=range]::-moz-range-track { height: 8px; background: var(--line); border-radius: 99px; }
+  input[type=range]::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); border: 3px solid var(--card); }
+  .readout { text-align: center; font-size: 24px; font-weight: 800; margin-top: 6px; }
+  .num-row { display: flex; gap: 10px; align-items: stretch; margin: 12px 0; }
+  .sign-btn { min-width: 64px; min-height: 60px; border-radius: 14px; border: 2px solid var(--accent); background: var(--accent-soft); font-size: 28px; font-weight: 800; }
+  .num-input { flex: 1; min-height: 60px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 14px; font-size: 24px; min-width: 0; }
+  .units { align-self: center; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .text-input { width: 100%; min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 12px 14px; font-size: 20px; }
+  textarea.text-input { min-height: 90px; resize: vertical; }
+  table.wx { width: 100%; border-collapse: collapse; font-size: 17px; margin: 8px 0; }
+  table.wx th, table.wx td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; }
+  nav.bottom {
+    position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  nav.bottom .inner { max-width: 720px; margin: 0 auto; display: flex; gap: 12px; }
+  nav.bottom .ghost { flex: 0 0 auto; }
+  nav.bottom .primary { flex: 1; }
+  .hint { font-size: 16px; color: var(--muted); margin-top: 8px; }
+  /* Results card */
+  .results { border: 3px solid var(--accent); }
+  .results h2 { margin-bottom: 4px; }
+  .res-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .res-row:last-child { border-bottom: none; }
+  .badge { font-weight: 700; white-space: nowrap; }
+  .badge.g { color: var(--good); } .badge.y { color: var(--note); } .badge.r { color: var(--bad); }
+  .score-big { font-size: 44px; font-weight: 800; color: var(--accent); line-height: 1; }
+  .check-row { display: flex; gap: 12px; align-items: center; min-height: 56px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 14px; margin: 10px 0; background: var(--card); width: 100%; text-align: left; }
+  .check-row .box { width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--accent); flex: 0 0 auto; display: grid; place-items: center; font-weight: 800; }
+  .check-row.on .box { background: var(--accent); color: var(--accent-ink); }
+  .shot-tip { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-size: 17px; }
+  section.step { display: none; }
+  section.step.active { display: block; }
+  .back-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: none; font-weight: 600; font-size: 16px; }
+  /* Teacher view (?teacher): every part at once, answers shown */
+  .teacher-banner { display: none; background: var(--note-soft); border: 2px solid var(--note); border-radius: 14px; padding: 14px 16px; margin: 8px 0 16px; font-size: 17px; }
+  .teacher-banner a { color: var(--accent); font-weight: 700; }
+  .part-label { display: none; font-size: 14px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 26px 0 8px; }
+  .teacher-note { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 16px; }
+  .teacher-note ul { margin: 6px 0 0; padding-left: 20px; }
+  body.teacher { padding-bottom: 32px; }
+  body.teacher section.step { display: block; }
+  body.teacher .teacher-banner, body.teacher .part-label { display: block; }
+  body.teacher nav.bottom, body.teacher .progress, body.teacher .stepcount, body.teacher #dirReveal, body.teacher #wxNext { display: none !important; }
+  /* ---- School theme: maroon & gold accents (sample C) ---- */
+  :root, :root[data-theme="light"] { --accent: #7a1f2e; --accent-soft: #f6e9eb; --accent-ink: #ffffff; --gold: #e8bf55; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --accent: #c05467; --accent-soft: #3b1a21; --accent-ink: #ffffff; }
+  }
+  :root[data-theme="dark"] { --accent: #c05467; --accent-soft: #3b1a21; --accent-ink: #ffffff; }
+  .card { border-top: 5px solid var(--gold); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .back-link, :root:not([data-theme="light"]) .score-big, :root:not([data-theme="light"]) .teacher-banner a { color: #e6a3ae; } }
+  :root[data-theme="dark"] .back-link, :root[data-theme="dark"] .score-big, :root[data-theme="dark"] .teacher-banner a { color: #e6a3ae; }
+
+  /* ---- Honors series/parallel extras ---- */
+  svg .w { stroke: var(--ink); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  svg .thin { stroke: var(--ink); stroke-width: 2; fill: none; }
+  svg .lbl { fill: var(--ink); font-size: 20px; font-weight: 700; }
+  svg .sm { fill: var(--muted); font-size: 17px; font-weight: 600; }
+  svg .acc { fill: var(--accent); }
+  svg .note { fill: var(--note); font-weight: 800; }
+  svg .card-bg { fill: var(--card); }
+  svg .dot { fill: var(--accent); }
+  svg .glass { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
+  svg .glow { fill: #facc15; }
+  svg .metal { fill: #9aa3b5; stroke: var(--ink); stroke-width: 2; }
+  svg .batt { fill: var(--card); stroke: var(--ink); stroke-width: 3; }
+  svg .grid { stroke: var(--line); stroke-width: 1.5; }
+  svg .stair { stroke: var(--accent); stroke-width: 5; fill: none; stroke-linejoin: round; }
+  svg .road { stroke: var(--line); stroke-width: 26; fill: none; stroke-linecap: round; }
+  svg .booth { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; }
+  .reveal-btn { width: 100%; margin-top: 12px; }
+  .pic-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pic-row .big-btn { margin: 0; text-align: center; font-weight: 700; padding: 8px 4px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+  .seg .big-btn { margin: 0; text-align: center; font-weight: 700; padding: 8px 6px; font-size: 17px; }
+  .readout-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; margin: 8px 0; }
+  .readout-row div { background: var(--accent-soft); border-radius: 12px; padding: 8px 4px; font-size: 16px; }
+  .readout-row b { display: block; font-size: 24px; }
+  table.wx td.fill { font-weight: 800; color: var(--accent); }
+  .skip { border: 2px dashed var(--line); border-radius: 12px; padding: 10px 14px; margin: 12px 0; font-size: 17px; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) svg .metal { fill: #64748b; } }
+  :root[data-theme="dark"] svg .metal { fill: #64748b; }
+  body.teacher .reveal { display: block; }
+  body.teacher .reveal-btn { display: none !important; }
+
+</style>
+<script src="../../look/dark.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back-link" href="index.html">← Circuits</a>
+  <div class="teacher-banner">
+    <strong>Teacher view.</strong> Every part is shown at once, with correct answers highlighted and the feedback students get for each wrong answer.
+    Students use the <a href="ml3-series-circuits.html">regular lesson link</a>. · <a href="ml3-series-circuits-notes.pdf">Notes sheet (PDF)</a>
+  </div>
+  <header class="top">
+    <div class="kicker">Honors Physics · Circuits · Mini-Lesson 3</div>
+    <button class="theme-btn" id="themeBtn" aria-label="Switch light or dark mode">Theme: Auto</button>
+  </header>
+  <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+  <div class="stepcount" id="stepCount"></div>
+
+  <!-- 0 Start -->
+  <section class="step" data-title="Start">
+    <div class="card">
+      <h1>Series Circuits</h1>
+      <p class="muted">About 10 minutes · Optional · Goes with binder pp. 83–86</p>
+      <p>In a series circuit there's only <strong>one path</strong>. Tonight: what that means for current and voltage, and how to solve a whole series circuit with Ohm's law.</p>
+      <div class="skip"><strong>Need a refresher on I = V ÷ R?</strong> Start with <a href="ml2-ohms-law-warmup.html" style="color:var(--accent);font-weight:700">Mini-Lesson 2: Ohm's Law Warm-Up</a>.</div>
+      <div class="notes-box">
+        <strong>Have your notes sheet out.</strong> Fill in each box when you see its orange <span class="notes-tag" style="margin:0">Notes · Box A</span> tag.
+      </div>
+      <label for="nameInput"><strong>Your first and last name</strong></label>
+      <input id="nameInput" class="text-input" type="text" autocomplete="name" autocapitalize="words" placeholder="First Last" style="margin-top:8px">
+      <p class="hint">Type your name to start. It goes on the results card you'll screenshot at the end.</p>
+    </div>
+  </section>
+
+  <!-- 1 Toll booths -->
+  <section class="step" data-title="Toll booths" data-gate="toll">
+    <div class="card">
+      <span class="notes-tag">Notes · Box A</span>
+      <h2>The toll booth road (like binder p. 83)</h2>
+      <p>One road from A to B with two toll booths. Every car has to pass <strong>both</strong> booths.</p>
+      <svg id="tollSvg" viewBox="0 0 640 150" role="img" aria-label="One road from A to B with toll booth 1 charging 1 dollar 25 cents and toll booth 2 charging 75 cents"></svg>
+      <table class="wx" id="tollTbl">
+        <tr><th></th><th>Cars</th><th>Amount charged</th></tr>
+        <tr><td>Entire trip A→B</td><td><button class="ghost" data-tap="cars" style="min-height:48px;padding:0 10px">?</button></td><td><button class="ghost" data-tap="money" style="min-height:48px;padding:0 10px">?</button></td></tr>
+        <tr><td>Booth 1</td><td>300</td><td>$1.25</td></tr>
+        <tr><td>Booth 2</td><td>300</td><td>$0.75</td></tr>
+      </table>
+      <div class="feedback" id="tollFb"></div>
+      <div class="notes-box" style="margin-bottom:0"><strong>In a circuit:</strong> cars = <strong>current</strong> (charges). Money paid = <strong>voltage drop</strong> ("joules" each charge gives up). The entire trip = the <strong>battery</strong>.</div>
+    </div>
+  </section>
+
+  <!-- 2 Series rules -->
+  <section class="step" data-title="Series rules">
+    <div class="card">
+      <span class="notes-tag">Notes · Box B</span>
+      <h2>Three series rules</h2>
+      <table class="wx">
+        <tr><td><strong>Current</strong></td><td>the <strong>same</strong> everywhere: I<sub>T</sub> = I<sub>1</sub> = I<sub>2</sub> = I<sub>3</sub></td></tr>
+        <tr><td><strong>Voltage</strong></td><td>the drops <strong>add up</strong> to the battery: V<sub>1</sub> + V<sub>2</sub> + V<sub>3</sub> = V<sub>T</sub></td></tr>
+        <tr><td><strong>Resistance</strong></td><td>resistances <strong>add up</strong>: R<sub>T</sub> = R<sub>1</sub> + R<sub>2</sub> + R<sub>3</sub></td></tr>
+      </table>
+      <p style="margin-top:12px"><strong>Try it:</strong> identical 6 Ω bulbs on a 12 V battery. Add bulbs in series.</p>
+      <svg id="serSvg" viewBox="0 0 640 220" role="img" aria-label="Series circuit with a 12 volt battery and identical bulbs"></svg>
+      <div class="slider-row"><label for="nSl"><span>Bulbs in series</span><span id="nLab">1</span></label><input type="range" id="nSl" min="1" max="4" step="1" value="1" aria-label="Number of bulbs in series"></div>
+      <div class="readout-row"><div>R<sub>T</sub><b id="sR">6 Ω</b></div><div>Current<b id="sI">2 A</b></div><div>V per bulb<b id="sV">12 V</b></div></div>
+      <button class="ghost" id="unscrew" style="width:100%">Unscrew one bulb</button>
+      <p class="hint" id="serHint">More bulbs → more total resistance → less current, and each bulb gets a smaller share of the 12 V, so they're dimmer.</p>
+    </div>
+  </section>
+
+  <!-- 3 Voltage staircase -->
+  <section class="step" data-title="Voltage staircase">
+    <div class="card">
+      <span class="notes-tag">Notes · Box C</span>
+      <h2>The voltage staircase</h2>
+      <p>Think of the battery as a <strong>step up</strong>. Each charge then walks back <strong>down</strong> through the bulbs, and it must use up all of the voltage before it gets back to the battery.</p>
+      <svg id="stairSvg" viewBox="0 0 640 240" role="img" aria-label="Staircase graph of voltage around a circuit"></svg>
+      <p style="margin:8px 0 4px"><strong>Tap a battery setup</strong> (one bulb, 1.5 V batteries):</p>
+      <div class="seg" id="battSeg">
+        <button class="big-btn selected" data-bat="one">One battery</button>
+        <button class="big-btn" data-bat="ser">Two in series<br>(+ to −)</button>
+        <button class="big-btn" data-bat="opp">Two opposing<br>(+ to +)</button>
+        <button class="big-btn" data-bat="par">Two in parallel</button>
+      </div>
+      <div class="feedback show good" id="battFb"></div>
+    </div>
+  </section>
+
+  <!-- 4 Worked example -->
+  <section class="step" data-title="Worked example">
+    <div class="card">
+      <span class="notes-tag">Notes · Box D</span>
+      <h2>Worked example: solve the whole table</h2>
+      <svg id="wxSvg" viewBox="0 0 640 210" role="img" aria-label="12 volt battery in series with 1, 2 and 3 ohm resistors"></svg>
+      <table class="wx" id="wxTbl">
+        <tr><th></th><th>V</th><th>I</th><th>R</th></tr>
+        <tr><td><strong>Total</strong></td><td>12 V</td><td id="t1"></td><td id="t2"></td></tr>
+        <tr><td>R<sub>1</sub></td><td id="t3"></td><td id="t4"></td><td>1 Ω</td></tr>
+        <tr><td>R<sub>2</sub></td><td id="t5"></td><td id="t6"></td><td>2 Ω</td></tr>
+        <tr><td>R<sub>3</sub></td><td id="t7"></td><td id="t8"></td><td>3 Ω</td></tr>
+      </table>
+      <div id="wx">
+        <div class="reveal step-line" data-fill="t2"><strong>1. Total resistance:</strong> series, so add. R<sub>T</sub> = 1 + 2 + 3 = <strong>6 Ω</strong></div>
+        <div class="reveal step-line" data-fill="t1"><strong>2. Total current:</strong> I<sub>T</sub> = V<sub>T</sub> ÷ R<sub>T</sub> = 12 V ÷ 6 Ω = <strong>2 A</strong></div>
+        <div class="reveal step-line" data-fill="t4 t6 t8"><strong>3. One path,</strong> so every resistor gets the same <strong>2 A</strong>.</div>
+        <div class="reveal step-line" data-fill="t3 t5 t7"><strong>4. Each drop:</strong> V = I × R. V<sub>1</sub> = 2 × 1 = <strong>2 V</strong>, V<sub>2</sub> = 2 × 2 = <strong>4 V</strong>, V<sub>3</sub> = 2 × 3 = <strong>6 V</strong></div>
+        <div class="reveal step-line"><strong>5. Check:</strong> 2 + 4 + 6 = 12 V, the whole battery. ✓ The <strong>biggest resistor gets the biggest share</strong> of the voltage.</div>
+      </div>
+      <button class="ghost reveal-btn" data-reveal="wx">Tap to show the next step</button>
+    </div>
+  </section>
+
+  <!-- 5 Check 1 -->
+  <section class="step" data-title="Check 1 of 3" data-q="q1">
+    <div class="card">
+      <span class="notes-tag">Notes · Box E</span>
+      <h2>Check 1 of 3</h2>
+      <svg class="chkSvg" viewBox="0 0 640 210" role="img" aria-label="24 volt battery in series with 2, 6 and 4 ohm resistors"></svg>
+      <p>What is the <strong>current</strong> through the battery?</p>
+      <div class="num-row">
+        <input class="num-input" id="q1Input" type="text" inputmode="decimal" placeholder="number" autocomplete="off">
+        <span class="units">A</span>
+      </div>
+      <button class="primary" data-check="q1" style="width:100%">Check my answer</button>
+      <div class="feedback" id="q1Fb"></div>
+    </div>
+  </section>
+
+  <!-- 6 Check 2 -->
+  <section class="step" data-title="Check 2 of 3" data-q="q2">
+    <div class="card">
+      <span class="notes-tag">Notes · Box E</span>
+      <h2>Check 2 of 3</h2>
+      <svg class="chkSvg" viewBox="0 0 640 210" role="img" aria-label="24 volt battery in series with 2, 6 and 4 ohm resistors"></svg>
+      <p>Same circuit. What is the voltage drop across <strong>R<sub>2</sub> (6 Ω)</strong>?</p>
+      <div class="num-row">
+        <input class="num-input" id="q2Input" type="text" inputmode="decimal" placeholder="number" autocomplete="off">
+        <span class="units">V</span>
+      </div>
+      <button class="primary" data-check="q2" style="width:100%">Check my answer</button>
+      <div class="feedback" id="q2Fb"></div>
+    </div>
+  </section>
+
+  <!-- 7 Check 3 -->
+  <section class="step" data-title="Check 3 of 3" data-q="q3">
+    <div class="card">
+      <span class="notes-tag">Notes · Box E</span>
+      <h2>Check 3 of 3</h2>
+      <p>You want an ammeter to measure the current in that same series circuit. Where can it go?</p>
+      <div data-mc="q3">
+        <button class="big-btn" data-opt="any">Anywhere <strong>in</strong> the loop (break the circuit and put it in line). It reads the same 2 A everywhere.</button>
+        <button class="big-btn" data-opt="plus">Only right next to the + end of the battery, before the current gets used up</button>
+        <button class="big-btn" data-opt="across">Clipped <strong>across</strong> R<sub>2</sub>, one lead on each side</button>
+        <button class="big-btn" data-opt="big">Right after the biggest resistor, where the current is smallest</button>
+      </div>
+      <div class="feedback" id="q3Fb"></div>
+    </div>
+  </section>
+
+  <!-- 8 Results -->
+  <section class="step" data-title="Results">
+    <div class="shot-tip" style="margin:0 0 16px">
+      <strong>Last step: screenshot your results card and turn it in on OnCampus.</strong><br>
+      iPad without a Home button: press the <strong>top button + volume up</strong> together.<br>
+      iPad with a Home button: press the <strong>top button + Home button</strong> together.
+    </div>
+    <div class="card">
+      <h2>Almost done</h2>
+      <button class="check-row" id="notesCheck"><span class="box"></span><span>I filled in Boxes A–E on my notes sheet</span></button>
+      <label for="confused"><strong>Still unsure about…</strong> <span class="muted">(optional)</span></label>
+      <textarea id="confused" class="text-input" style="margin-top:8px" placeholder="Anything about series circuits…"></textarea>
+    </div>
+    <div class="card results" id="resultsCard">
+      <div class="kicker">Results card · Screenshot this</div>
+      <h2>Mini-Lesson 3: Series Circuits</h2>
+      <div class="res-row"><span id="rName" style="font-weight:700"></span><span id="rDate" class="muted"></span></div>
+      <div class="res-row"><span>Correct on first try</span><span class="score-big" id="rScore"></span></div>
+      <div id="rRows"></div>
+      <div class="res-row"><span>Notes sheet A–E</span><span class="badge" id="rNotes"></span></div>
+      <div class="res-row" id="rConfRow" style="display:none"><span>Still unsure: <em id="rConf"></em></span></div>
+      <div class="res-row"><span class="muted">Check code</span><span class="muted" id="rCode"></span></div>
+    </div>
+    <div class="card">
+      <h2 style="font-size:20px">Next</h2>
+      <p style="margin:0">Try binder pp. 83–86 (the toll booths, the series table on p. 84, and the series questions). Parallel circuits come in Mini-Lesson 4.</p>
+    </div>
+  </section>
+  <footer class="ver" style="text-align:center;font-size:11px;color:var(--muted);margin:24px 0 8px">Mini-Lesson 3: Series Circuits · Version 1.0 · Updated Dec 29, 2026</footer>
+</div>
+
+<nav class="bottom">
+  <div class="inner">
+    <button class="ghost" id="backBtn">Back</button>
+    <button class="primary" id="nextBtn">Start</button>
+  </div>
+</nav>
+
+<script>
+// ---- Shared helpers for the Honors series/parallel lessons ----
+var NS = 'http://www.w3.org/2000/svg';
+function el(t, a, p, x) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); if (x !== undefined) e.textContent = x; if (p) p.appendChild(e); return e; }
+function wire(p, pts) { return el('polyline', { points: pts.map(function (q) { return q.join(','); }).join(' '), 'class': 'w' }, p); }
+// Battery on a vertical wire at x, centered at y. Long plate (+) on top.
+function battery(p, x, y, label, plus) {
+  el('rect', { x: x - 30, y: y - 16, width: 60, height: 32, 'class': 'card-bg' }, p);
+  el('line', { x1: x - 26, y1: y - 8, x2: x + 26, y2: y - 8, 'class': 'w', 'stroke-width': 4 }, p);
+  el('line', { x1: x - 14, y1: y + 8, x2: x + 14, y2: y + 8, 'class': 'w', 'stroke-width': 7 }, p);
+  if (plus !== false) el('text', { x: x + 32, y: y - 10, 'class': 'sm' }, p, '+');
+  if (label) el('text', { x: x - 38, y: y + 7, 'class': 'lbl', 'text-anchor': 'end' }, p, label);
+}
+// Resistor zigzag centered at (x,y); horiz true = along a horizontal wire.
+function resistor(p, x, y, horiz, label, labelSide) {
+  var n = 6, L = 60, A = 11, pts = [];
+  for (var i = 0; i <= n; i++) { var t = -L / 2 + i * L / n, o = (i === 0 || i === n) ? 0 : (i % 2 ? -A : A); pts.push(horiz ? [x + t, y + o] : [x + o, y + t]); }
+  el('rect', horiz ? { x: x - L / 2, y: y - A - 2, width: L, height: 2 * A + 4, 'class': 'card-bg' } : { x: x - A - 2, y: y - L / 2, width: 2 * A + 4, height: L, 'class': 'card-bg' }, p);
+  wire(p, pts);
+  if (label) {
+    if (horiz) el('text', { x: x, y: labelSide === 'below' ? y + 40 : y - 20, 'class': 'lbl', 'text-anchor': 'middle' }, p, label);
+    else el('text', { x: labelSide === 'left' ? x - 20 : x + 20, y: y + 7, 'class': 'lbl', 'text-anchor': labelSide === 'left' ? 'end' : 'start' }, p, label);
+  }
+}
+// Bulb (schematic: circle with a loop). glow 0..1
+function bulb(p, x, y, label, glow, labelSide) {
+  var g = el('g', {}, p);
+  var halo = el('circle', { cx: x, cy: y, r: 30, 'class': 'glow', opacity: (glow || 0) * 0.85 }, g);
+  el('circle', { cx: x, cy: y, r: 19, 'class': 'glass' }, g);
+  el('path', { d: 'M' + (x - 19) + ',' + y + ' L' + (x - 8) + ',' + y + ' C' + (x - 8) + ',' + (y - 14) + ' ' + (x + 8) + ',' + (y - 14) + ' ' + (x + 8) + ',' + y + ' L' + (x + 19) + ',' + y, 'class': 'thin' }, g);
+  if (label) el('text', { x: x, y: labelSide === 'below' ? y + 50 : y - 36, 'class': 'lbl', 'text-anchor': 'middle' }, g, label);
+  return halo;
+}
+function meter(p, x, y, letter) {
+  el('circle', { cx: x, cy: y, r: 20, 'class': 'glass' }, p);
+  el('text', { x: x, y: y + 7, 'class': 'lbl', 'text-anchor': 'middle' }, p, letter);
+}
+// Tap-to-reveal: <button class="ghost reveal-btn" data-reveal="boxId">; reveals the next hidden .reveal inside #boxId.
+document.querySelectorAll('[data-reveal]').forEach(function (b) {
+  var box = document.getElementById(b.getAttribute('data-reveal'));
+  b.addEventListener('click', function () {
+    var hidden = box.querySelectorAll('.reveal:not(.show)');
+    if (hidden.length) hidden[0].classList.add('show');
+    if (hidden.length <= 1) b.style.display = 'none';
+    if (window.PAGE && PAGE.upd) PAGE.upd();
+  });
+});
+function allShown(id) { return document.getElementById(id).querySelectorAll('.reveal:not(.show)').length === 0; }
+// Notes-sheet self-check
+var notesOn = false, nc = document.getElementById('notesCheck');
+if (nc) nc.addEventListener('click', function () { notesOn = !notesOn; nc.classList.toggle('on', notesOn); nc.querySelector('.box').textContent = notesOn ? '✓' : ''; if (PAGE.buildResults) PAGE.buildResults(); });
+function notesResult() { var r = document.getElementById('rNotes'); if (r) { r.textContent = notesOn ? '✓ done' : 'not yet'; r.className = 'badge ' + (notesOn ? 'g' : 'y'); } }
+function reduceMotion() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+// ---- ML3 drawings ----
+function seriesLoop(svg, vlabel, rs) { // rs: [[label, value]] x3 : two on top, one on right
+  var L = 120, R = 520, T = 50, B = 180;
+  wire(svg, [[L, T], [R, T], [R, B], [L, B], [L, T]]);
+  battery(svg, L, (T + B) / 2, vlabel);
+  resistor(svg, 230, T, true, rs[0][0] + ' = ' + rs[0][1]);
+  resistor(svg, 410, T, true, rs[1][0] + ' = ' + rs[1][1]);
+  resistor(svg, R, (T + B) / 2, false, rs[2][0] + ' = ' + rs[2][1]);
+}
+(function () {
+  // Toll road
+  var s = document.getElementById('tollSvg');
+  el('line', { x1: 60, y1: 80, x2: 580, y2: 80, 'class': 'road' }, s);
+  [[40, 'A'], [600, 'B']].forEach(function (c) { el('rect', { x: c[0] - 18, y: 62, width: 36, height: 36, rx: 6, fill: 'var(--accent)' }, s); el('text', { x: c[0], y: 88, 'text-anchor': 'middle', fill: '#fff', 'font-weight': 800, 'font-size': 20 }, s, c[1]); });
+  [[230, 'Booth 1', '$1.25'], [420, 'Booth 2', '$0.75']].forEach(function (c) {
+    el('rect', { x: c[0] - 16, y: 52, width: 32, height: 56, rx: 6, 'class': 'booth' }, s);
+    el('text', { x: c[0], y: 36, 'class': 'lbl', 'text-anchor': 'middle' }, s, c[1]);
+    el('text', { x: c[0], y: 138, 'class': 'lbl acc', 'text-anchor': 'middle' }, s, c[2]);
+  });
+  // Series bulbs
+  var sv = document.getElementById('serSvg'), halos = [], lit = true;
+  function drawSer() {
+    var n = +document.getElementById('nSl').value; while (sv.firstChild) sv.removeChild(sv.firstChild); halos = [];
+    var L = 110, R = 560, T = 70, B = 190;
+    wire(sv, lit ? [[L, T], [R, T], [R, B], [L, B], [L, T]] : [[L, T], [R, T], [R, B], [L, B], [L, T]]);
+    battery(sv, L, (T + B) / 2, '12 V');
+    var V = 12 / n, g = lit ? Math.min(1, (V / 12) * (V / 12) * 1.0 + 0.04) : 0;
+    for (var k = 0; k < n; k++) {
+      var x = L + (R - L) * (k + 1) / (n + 1);
+      halos.push(bulb(sv, x, T, 'Bulb ' + (k + 1), g));
+    }
+    if (!lit) { el('rect', { x: L + (R - L) / (n + 1) - 22, y: T - 22, width: 44, height: 44, fill: 'var(--card)' }, sv); el('text', { x: L + (R - L) / (n + 1), y: T + 8, 'class': 'lbl', 'text-anchor': 'middle', fill: 'var(--bad)' }, sv, '✕'); el('text', { x: (L + R) / 2, y: B + 26, 'class': 'lbl', 'text-anchor': 'middle', fill: 'var(--bad)' }, sv, 'Path broken: every bulb goes out'); }
+    document.getElementById('nLab').textContent = n;
+    document.getElementById('sR').textContent = (6 * n) + ' Ω';
+    document.getElementById('sI').textContent = lit ? (Math.round(200 / n) / 100) + ' A' : '0 A';
+    document.getElementById('sV').textContent = lit ? (Math.round(V * 100) / 100) + ' V' : '0 V';
+  }
+  document.getElementById('nSl').addEventListener('input', drawSer);
+  document.getElementById('unscrew').addEventListener('click', function () {
+    lit = !lit; this.textContent = lit ? 'Unscrew one bulb' : 'Screw it back in';
+    document.getElementById('serHint').textContent = lit ? 'More bulbs → more total resistance → less current, and each bulb gets a smaller share of the 12 V, so they\'re dimmer.' : 'One path: if any bulb goes out, the loop is broken and no charge flows anywhere. Every bulb goes out.';
+    drawSer();
+  });
+  drawSer();
+  // Staircase
+  var st = document.getElementById('stairSvg');
+  var BAT = {
+    one: [[1.5], 1.5, '<strong>One battery:</strong> one step up to 1.5 V. The bulb drops all 1.5 V.'],
+    ser: [[1.5, 1.5], 3, '<strong>Two in series (+ to −):</strong> two steps up, 1.5 + 1.5 = <strong>3 V</strong>. The bulb drops 3 V, so it\'s brighter.'],
+    opp: [[1.5, -1.5], 0, '<strong>Two opposing (+ to +):</strong> up 1.5 V, then back down 1.5 V = <strong>0 V</strong>. No push, so no current. The bulb is off.'],
+    par: [[1.5], 1.5, '<strong>Two in parallel:</strong> two staircases side by side, both up to <strong>1.5 V</strong>. Same brightness as one battery, but the batteries <strong>share the load</strong>, so they last longer.']
+  };
+  function drawStair(k) {
+    while (st.firstChild) st.removeChild(st.firstChild);
+    var X0 = 70, Y0 = 190, sc = 45, b = BAT[k];
+    for (var v = 0; v <= 3; v += 1.5) { el('line', { x1: X0, y1: Y0 - v * sc, x2: 600, y2: Y0 - v * sc, 'class': 'grid' }, st); el('text', { x: X0 - 8, y: Y0 - v * sc + 6, 'class': 'sm', 'text-anchor': 'end' }, st, v + ' V'); }
+    var x = X0, y = 0, pts = [[x, Y0]];
+    b[0].forEach(function (d, i) { x += 40; pts.push([x, Y0 - y * sc]); y += d; pts.push([x, Y0 - y * sc]); el('text', { x: x, y: Y0 + 30, 'class': 'sm', 'text-anchor': 'middle' }, st, 'battery'); });
+    x = 400; pts.push([x, Y0 - y * sc]); x = 470; pts.push([x, Y0]); pts.push([590, Y0]);
+    el('polyline', { points: pts.map(function (q) { return q.join(','); }).join(' '), 'class': 'stair' }, st);
+    if (k === 'par') { var q2 = [[X0, Y0], [X0 + 70, Y0], [X0 + 70, Y0 - 1.5 * sc], [400, Y0 - 1.5 * sc]]; el('polyline', { points: q2.map(function (q) { return q.join(','); }).join(' '), 'class': 'stair', 'stroke-dasharray': '8 8', opacity: .6 }, st); el('text', { x: X0 + 70, y: Y0 + 30, 'class': 'sm', 'text-anchor': 'middle' }, st, '(2nd)'); }
+    el('text', { x: 435, y: Y0 + 30, 'class': 'sm', 'text-anchor': 'middle' }, st, 'bulb');
+    el('text', { x: 250, y: 28, 'class': 'lbl acc', 'text-anchor': 'middle' }, st, 'Bulb gets ' + b[1] + ' V');
+    var fbx = document.getElementById('battFb'); fbx.innerHTML = b[2]; fbx.className = 'feedback show ' + (b[1] ? 'good' : 'bad');
+  }
+  document.querySelectorAll('[data-bat]').forEach(function (btn) { btn.addEventListener('click', function () { document.querySelectorAll('[data-bat]').forEach(function (x) { x.classList.remove('selected'); }); btn.classList.add('selected'); drawStair(btn.getAttribute('data-bat')); }); });
+  drawStair('one');
+  seriesLoop(document.getElementById('wxSvg'), '12 V', [['R₁', '1 Ω'], ['R₂', '2 Ω'], ['R₃', '3 Ω']]);
+  document.querySelectorAll('.chkSvg').forEach(function (c) { seriesLoop(c, '24 V', [['R₁', '2 Ω'], ['R₂', '6 Ω'], ['R₃', '4 Ω']]); });
+  // fill worked-example table as steps reveal
+  var FILL = { t1: '2 A', t2: '6 Ω', t3: '2 V', t4: '2 A', t5: '4 V', t6: '2 A', t7: '6 V', t8: '2 A' };
+  function syncTbl() { document.querySelectorAll('#wx .reveal[data-fill]').forEach(function (r) { r.getAttribute('data-fill').split(' ').forEach(function (id) { var c = document.getElementById(id); var on = r.classList.contains('show') || document.body.classList.contains('teacher'); c.textContent = on ? FILL[id] : ''; c.className = on ? 'fill' : ''; }); }); }
+  document.querySelector('[data-reveal="wx"]').addEventListener('click', syncTbl);
+  window.syncTbl = syncTbl;
+})();
+
+// ---- Toll gate ----
+var tollSeen = {};
+document.querySelectorAll('[data-tap]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var k = b.getAttribute('data-tap'); tollSeen[k] = true;
+    b.textContent = k === 'cars' ? '300' : '$2.00'; b.style.color = 'var(--accent)'; b.style.fontWeight = '800';
+    var fbx = document.getElementById('tollFb'); fbx.className = 'feedback show good';
+    fbx.innerHTML = (tollSeen.cars ? '<strong>300 cars:</strong> one road, so the same cars pass every booth. ' : '') + (tollSeen.money ? '<strong>$2.00:</strong> each car pays $1.25 + $0.75 for the whole trip.' : '') + (Object.keys(tollSeen).length < 2 ? ' Tap the other “?”.' : '');
+    PAGE.upd();
+  });
+});
+
+window.PAGE = {
+  lesson: 'HON-C-ML3',
+  gates: { toll: function () { return Object.keys(tollSeen).length === 2; } },
+  Q: {
+    q1: { label: '1. Series current', answer: 2, tol: 0.05,
+      good: '<strong>Yes!</strong> R<sub>T</sub> = 2 + 6 + 4 = 12 Ω, so I = 24 V ÷ 12 Ω = <strong>2 A</strong>.',
+      wrong: 'Not quite. First add the resistances to get R<sub>T</sub>, then I = V<sub>T</sub> ÷ R<sub>T</sub>.',
+      special: [{ v: 12, msg: '12 Ω is R<sub>T</sub>, not the current. Now divide: I = 24 V ÷ 12 Ω.' }, { v: 4, msg: 'That\'s 24 ÷ 6, using only R<sub>2</sub>. In series the charge passes through <em>all three</em>, so add them first.' }, { v: 288, msg: 'You multiplied. Use I = V ÷ R<sub>T</sub>.' }, { v: 0.5, msg: 'Flipped! Current is V ÷ R: 24 ÷ 12.' }] },
+    q2: { label: '2. Voltage drop', answer: 12, tol: 0.1,
+      good: '<strong>Right.</strong> V<sub>2</sub> = I × R<sub>2</sub> = 2 A × 6 Ω = <strong>12 V</strong>. (R<sub>1</sub> gets 4 V and R<sub>3</sub> gets 8 V: 4 + 12 + 8 = 24 ✓)',
+      wrong: 'Not quite. Use the current from Check 1 (2 A, the same everywhere) and V<sub>2</sub> = I × R<sub>2</sub>.',
+      special: [{ v: 24, msg: '24 V is the whole battery. In series the resistors <em>share</em> it. Use V<sub>2</sub> = I × R<sub>2</sub>.' }, { v: 8, msg: '24 ÷ 3 = 8 splits it evenly, but these resistors aren\'t identical. Use V<sub>2</sub> = I × R<sub>2</sub> = 2 A × 6 Ω.' }, { v: 3, msg: 'That\'s 6 ÷ 2. Voltage is I <strong>×</strong> R: 2 A × 6 Ω.' }, { v: 4, msg: '24 ÷ 6 uses the whole battery on one resistor. Use the 2 A current: V<sub>2</sub> = 2 A × 6 Ω.' }] },
+    q3: { mc: true, label: '3. Ammeter placement', ans: 'any',
+      good: '<strong>Yes!</strong> An ammeter goes <strong>in line</strong> so all the charge flows through it. In series there\'s one path, so it reads the same 2 A anywhere in the loop. Current isn\'t "used up"; only voltage (energy) is.',
+      bad: { plus: 'Current isn\'t used up as it goes around. The same 2 A flows everywhere in a series loop, so the ammeter can go anywhere <em>in</em> the loop. (It\'s the voltage, the energy per charge, that gets used up.)', across: 'Across a part is how a <strong>voltmeter</strong> connects. An ammeter is basically a plain wire, so clipped across R<sub>2</sub> it would let the current skip R<sub>2</sub>. Ammeters go <strong>in line</strong>.', big: 'The current is the same everywhere in a series loop: same cars at every toll booth. The ammeter can go anywhere in the loop.' } }
+  },
+  extraResults: notesResult,
+  sample: function () { notesOn = true; nc.classList.add('on'); nc.querySelector('.box').textContent = '✓'; },
+  teacherExtra: function (note) {
+    tollSeen = { cars: 1, money: 1 };
+    document.querySelectorAll('[data-tap]').forEach(function (b) { b.click(); });
+    document.querySelectorAll('.reveal').forEach(function (r) { r.classList.add('show'); });
+    syncTbl();
+    note(document.getElementById('tollFb'), 'Students tap both “?” cells to go on. The numbers differ from binder p. 83 so the lesson doesn\'t give away the homework.');
+    note(document.getElementById('battFb'), 'Students tap through four setups: one battery (1.5 V), two in series (3 V), two opposing (0 V), two in parallel (1.5 V, shared load).');
+  }
+};
+
+</script>
+<script>
+// Shared engine for in-class pages. Expects window.PAGE = {lesson, Q, gates, extraResults(), teacherExtra(note,list), sample()}
+(function () {
+  var P = window.PAGE, Q = P.Q, LESSON = P.lesson;
+  var root = document.documentElement, themeBtn = document.getElementById('themeBtn');
+  var modes = ['auto', 'light', 'dark'], mode = 'auto';
+  try { mode = localStorage.getItem('lp-theme') || 'auto'; } catch (e) {}
+  function applyTheme() { if (mode === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', mode); themeBtn.textContent = 'Theme: ' + mode.charAt(0).toUpperCase() + mode.slice(1); }
+  themeBtn.addEventListener('click', function () { mode = modes[(modes.indexOf(mode) + 1) % 3]; try { localStorage.setItem('lp-theme', mode); } catch (e) {} applyTheme(); });
+  applyTheme();
+
+  var steps = Array.prototype.slice.call(document.querySelectorAll('section.step'));
+  var cur = 0, nextBtn = document.getElementById('nextBtn'), backBtn = document.getElementById('backBtn'), nameInput = document.getElementById('nameInput');
+  var st = {}; Object.keys(Q).forEach(function (k) { st[k] = { first: null, done: false, right: false, tries: 0 }; });
+  P.st = st;
+  function canAdvance() {
+    if (cur === 0) return nameInput.value.trim().length >= 3;
+    var s = steps[cur], q = s.getAttribute('data-q'), g = s.getAttribute('data-gate');
+    if (g && P.gates && P.gates[g]) return P.gates[g]();
+    return q ? st[q].done : true;
+  }
+  function upd() { nextBtn.disabled = !canAdvance(); }
+  P.upd = upd;
+  function render() {
+    steps.forEach(function (s, i) { s.classList.toggle('active', i === cur); });
+    document.getElementById('bar').style.width = (cur / (steps.length - 1) * 100) + '%';
+    document.getElementById('stepCount').textContent = 'Part ' + (cur + 1) + ' of ' + steps.length + ' · ' + steps[cur].getAttribute('data-title');
+    backBtn.style.visibility = cur === 0 ? 'hidden' : 'visible';
+    nextBtn.style.display = cur === steps.length - 1 ? 'none' : '';
+    nextBtn.textContent = cur === 0 ? 'Start' : (cur === steps.length - 2 ? 'See my results' : 'Next');
+    upd(); if (cur === steps.length - 1) buildResults(); window.scrollTo(0, 0);
+  }
+  nextBtn.addEventListener('click', function () { if (canAdvance() && cur < steps.length - 1) { cur++; render(); } });
+  backBtn.addEventListener('click', function () { if (cur > 0) { cur--; render(); } });
+  nameInput.addEventListener('input', upd);
+  function fb(id, ok, html) { var e = document.getElementById(id); e.className = 'feedback show ' + (ok ? 'good' : 'bad'); e.innerHTML = html; }
+  function more(q) { return st[q].done && !st[q].right ? '<br>Write down the right method, then tap Next.' : ''; }
+  function record(q, ok) { var s = st[q]; s.tries++; if (s.first === null) s.first = ok; if (ok) { s.right = true; s.done = true; } if (!ok && s.tries >= 3) s.done = true; upd(); }
+  document.querySelectorAll('[data-sign]').forEach(function (b) { b.addEventListener('click', function () { b.textContent = b.textContent === '+' ? '−' : '+'; }); });
+  document.querySelectorAll('[data-check]').forEach(function (b) {
+    var q = b.getAttribute('data-check'), c = Q[q];
+    b.addEventListener('click', function () {
+      if (st[q].right) return;
+      var raw = document.getElementById(q + 'Input').value.replace(/[^0-9.\-]/g, '');
+      if (raw === '' || isNaN(parseFloat(raw))) { fb(q + 'Fb', false, 'Type a number first.'); return; }
+      var v = parseFloat(raw), sb = document.querySelector('[data-sign="' + q + '"]');
+      if (sb && sb.textContent === '−') v = -Math.abs(v);
+      if (!c.signed) v = Math.abs(v);
+      var ok = Math.abs(v - c.answer) <= c.tol; record(q, ok);
+      if (ok) { fb(q + 'Fb', true, c.good); return; }
+      var msg = c.wrong;
+      if (c.signed && Math.abs(-v - c.answer) <= c.tol) msg = c.signWrong;
+      (c.special || []).forEach(function (sp) { if (Math.abs(v - sp.v) <= Math.max(c.tol, Math.abs(sp.v) * 0.02)) msg = sp.msg; });
+      fb(q + 'Fb', false, msg + more(q));
+    });
+  });
+  document.querySelectorAll('[data-mc]').forEach(function (g) {
+    var q = g.getAttribute('data-mc'), c = Q[q];
+    g.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (st[q].right) return; var o = b.getAttribute('data-opt'), ok = o === c.ans;
+        g.querySelectorAll('button').forEach(function (x) { x.classList.remove('wrong'); }); b.classList.add(ok ? 'right' : 'wrong');
+        record(q, ok); fb(q + 'Fb', ok, ok ? c.good : '<strong>Not quite.</strong> ' + c.bad[o] + more(q));
+      });
+    });
+  });
+  var conf = document.getElementById('confused'); if (conf) conf.addEventListener('input', buildResults);
+  function buildResults() {
+    var name = nameInput.value.trim(), d = new Date();
+    document.getElementById('rName').textContent = name;
+    document.getElementById('rDate').textContent = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    var keys = Object.keys(Q), score = keys.filter(function (q) { return st[q].first === true; }).length;
+    document.getElementById('rScore').textContent = score + '/' + keys.length;
+    document.getElementById('rRows').innerHTML = keys.map(function (q) { var s = st[q], t = s.first === true ? ['✓ first try', 'g'] : (s.right ? ['✓ after ' + s.tries, 'y'] : ['✗ review', 'r']); return '<div class="res-row" style="padding:6px 0"><span>' + Q[q].label + '</span><span class="badge ' + t[1] + '">' + t[0] + '</span></div>'; }).join('');
+    if (P.extraResults) P.extraResults();
+    if (conf) { var c = conf.value.trim(); document.getElementById('rConfRow').style.display = c ? '' : 'none'; document.getElementById('rConf').textContent = c; }
+    var s = LESSON + '|' + name.toLowerCase() + '|' + score + '|' + d.toDateString(), h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1679616;
+    document.getElementById('rCode').textContent = h.toString(36).toUpperCase().padStart(4, '0');
+  }
+  P.buildResults = buildResults;
+  render();
+
+  if (/[?&]teacher\b/.test(location.search)) {
+    document.body.classList.add('teacher');
+    var meta = document.createElement('meta'); meta.name = 'robots'; meta.content = 'noindex'; document.head.appendChild(meta);
+    document.title = 'Teacher view · ' + document.title;
+    steps.forEach(function (s, i) { var l = document.createElement('div'); l.className = 'part-label'; l.textContent = 'Part ' + (i + 1) + ' of ' + steps.length + ' · ' + s.getAttribute('data-title'); s.insertBefore(l, s.firstChild); });
+    function note(a, h) { var n = document.createElement('div'); n.className = 'teacher-note'; n.innerHTML = h; a.parentNode.insertBefore(n, a.nextSibling); }
+    function list(i) { return '<ul>' + i.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; }
+    function plain(h) { return h.replace(/<sub>/g, '_').replace(/<[^>]+>/g, ''); }
+    Object.keys(Q).forEach(function (q) {
+      var c = Q[q];
+      if (c.mc) { var g = document.querySelector('[data-mc="' + q + '"]'); g.querySelector('[data-opt="' + c.ans + '"]').classList.add('right'); fb(q + 'Fb', true, c.good);
+        note(document.getElementById(q + 'Fb'), '<strong>Feedback for wrong choices:</strong>' + list(Object.keys(c.bad).map(function (o) { return '"' + g.querySelector('[data-opt="' + o + '"]').textContent + '": ' + plain(c.bad[o]); }))); }
+      else { document.getElementById(q + 'Input').value = Math.abs(c.answer); if (c.answer < 0) { var sb = document.querySelector('[data-sign="' + q + '"]'); if (sb) sb.textContent = '−'; } fb(q + 'Fb', true, c.good);
+        var items = (c.special || []).map(function (sp) { return sp.v + ': ' + plain(sp.msg); }); if (c.signed) items.unshift('Right size, wrong sign: ' + plain(c.signWrong));
+        note(document.getElementById(q + 'Fb'), '<strong>Feedback for wrong answers</strong> (accepts ±' + c.tol + (c.signed ? '; sign checked' : '; signs ignored') + '):' + list(items.concat(['Anything else: ' + plain(c.wrong)]))); }
+    });
+    if (P.teacherExtra) P.teacherExtra(note, list);
+    nameInput.value = 'Sample Student';
+    Object.keys(Q).forEach(function (q, i) { st[q] = (i % 4 === 3) ? { first: false, done: true, right: true, tries: 2 } : { first: true, done: true, right: true, tries: 1 }; });
+    if (P.sample) P.sample();
+    buildResults(); window.scrollTo(0, 0);
+  }
+})();
+
+</script>
+<script src="../../look/lesson.js" defer></script>
+</body>
+</html>

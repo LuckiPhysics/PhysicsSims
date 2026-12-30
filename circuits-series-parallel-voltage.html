@@ -15,8 +15,8 @@
   --plus:#d43d33; --minus:#1f6fd1; --n1:#18995a; --n2:#e0861a; --n3:#8a55d4; --n4:#c23f86;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark){
-  :root{
+@media all{
+  :root[data-theme="dark"]{
     --bg:#11171b; --grid:rgba(140,200,190,.05);
     --paper:#182127; --ink:#e6ecea; --muted:#9aa8b0; --rule:#2a363d;
     --accent:#5fb3b0; --accent-ink:#0b1a1b;
@@ -164,6 +164,7 @@ footer{max-width:900px; margin:0 auto; padding:0 1rem 2.5rem; color:var(--muted)
 .linkbtn{background:none; border:0; color:var(--accent); text-decoration:underline; cursor:pointer; padding:0}
 @media (max-width:560px){ .sec{padding:1.1rem} body{font-size:16px} .title{white-space:normal} }
 </style>
+<script src="look/dark.js"></script>
 </head>
 <body>
 <header class="top">

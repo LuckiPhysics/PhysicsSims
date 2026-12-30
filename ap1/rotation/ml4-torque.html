@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mini-Lesson 4: Torque and Lever Arms</title>
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --ink: #172033; --muted: #5a6478; --line: #d9deea;
+    --accent: #2563eb; --accent-ink: #ffffff; --accent-soft: #e6eefe;
+    --good: #15803d; --good-soft: #e4f6ea; --bad: #b42318; --bad-soft: #fde8e6;
+    --note: #b45309; --note-soft: #fff4e0; --cartA: #2563eb; --cartB: #dc2626; --track: #9aa3b5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f172a; --card: #1e293b; --ink: #e8edf6; --muted: #9aa6bc; --line: #334155;
+      --accent: #60a5fa; --accent-ink: #0b1220; --accent-soft: #1e3a5f;
+      --good: #4ade80; --good-soft: #14321f; --bad: #f87171; --bad-soft: #3b1717;
+      --note: #fbbf24; --note-soft: #3a2a0c; --cartA: #60a5fa; --cartB: #f87171; --track: #64748b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f172a; --card: #1e293b; --ink: #e8edf6; --muted: #9aa6bc; --line: #334155;
+    --accent: #60a5fa; --accent-ink: #0b1220; --accent-soft: #1e3a5f;
+    --good: #4ade80; --good-soft: #14321f; --bad: #f87171; --bad-soft: #3b1717;
+    --note: #fbbf24; --note-soft: #3a2a0c; --cartA: #60a5fa; --cartB: #f87171; --track: #64748b;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 19px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: pointer; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .kicker { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .theme-btn { min-height: 48px; min-width: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 15px; }
+  .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0 4px; }
+  .progress > div { height: 100%; background: var(--accent); width: 0; transition: width .25s; }
+  .stepcount { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; margin-bottom: 16px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 24px; line-height: 1.25; margin: 0 0 12px; }
+  p { margin: 0 0 14px; }
+  .muted { color: var(--muted); }
+  .notes-tag { display: inline-block; font-size: 14px; font-weight: 700; color: var(--note); background: var(--note-soft); border-radius: 8px; padding: 4px 10px; margin-bottom: 10px; }
+  .notes-box { border-left: 5px solid var(--note); background: var(--note-soft); border-radius: 10px; padding: 12px 14px; margin: 14px 0; }
+  .eq { font-size: 34px; font-weight: 800; text-align: center; margin: 10px 0 6px; letter-spacing: .02em; }
+  .big-btn { display: block; width: 100%; min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 12px 16px; text-align: left; margin: 10px 0; font-size: 19px; }
+  .big-btn.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .big-btn.right { border-color: var(--good); background: var(--good-soft); }
+  .big-btn.wrong { border-color: var(--bad); background: var(--bad-soft); }
+  .primary { min-height: 56px; border-radius: 14px; border: none; background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 0 22px; font-size: 19px; }
+  .primary:disabled { opacity: .4; }
+  .ghost { min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 20px; font-weight: 600; }
+  .feedback { border-radius: 12px; padding: 12px 14px; margin-top: 12px; display: none; }
+  .feedback.show { display: block; }
+  .feedback.good { background: var(--good-soft); border: 1px solid var(--good); }
+  .feedback.bad { background: var(--bad-soft); border: 1px solid var(--bad); }
+  .reveal { display: none; }
+  .reveal.show { display: block; animation: fade .25s; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .step-line { border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 12px; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { fill: var(--ink); font-family: inherit; }
+  .slider-row { margin: 16px 0; }
+  .slider-row label { display: flex; justify-content: space-between; font-weight: 600; }
+  input[type=range] { width: 100%; height: 44px; -webkit-appearance: none; appearance: none; background: transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height: 8px; background: var(--line); border-radius: 99px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); margin-top: -14px; border: 3px solid var(--card); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  input[type=range]::-moz-range-track { height: 8px; background: var(--line); border-radius: 99px; }
+  input[type=range]::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); border: 3px solid var(--card); }
+  .readout { text-align: center; font-size: 24px; font-weight: 800; margin-top: 6px; }
+  .num-row { display: flex; gap: 10px; align-items: stretch; margin: 12px 0; }
+  .sign-btn { min-width: 64px; min-height: 60px; border-radius: 14px; border: 2px solid var(--accent); background: var(--accent-soft); font-size: 28px; font-weight: 800; }
+  .num-input { flex: 1; min-height: 60px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 14px; font-size: 24px; min-width: 0; }
+  .units { align-self: center; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .text-input { width: 100%; min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 12px 14px; font-size: 20px; }
+  textarea.text-input { min-height: 90px; resize: vertical; }
+  table.wx { width: 100%; border-collapse: collapse; font-size: 17px; margin: 8px 0; }
+  table.wx th, table.wx td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; }
+  nav.bottom {
+    position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  nav.bottom .inner { max-width: 720px; margin: 0 auto; display: flex; gap: 12px; }
+  nav.bottom .ghost { flex: 0 0 auto; }
+  nav.bottom .primary { flex: 1; }
+  .hint { font-size: 16px; color: var(--muted); margin-top: 8px; }
+  /* Results card */
+  .results { border: 3px solid var(--accent); }
+  .results h2 { margin-bottom: 4px; }
+  .res-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .res-row:last-child { border-bottom: none; }
+  .badge { font-weight: 700; white-space: nowrap; }
+  .badge.g { color: var(--good); } .badge.y { color: var(--note); } .badge.r { color: var(--bad); }
+  .score-big { font-size: 44px; font-weight: 800; color: var(--accent); line-height: 1; }
+  .check-row { display: flex; gap: 12px; align-items: center; min-height: 56px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 14px; margin: 10px 0; background: var(--card); width: 100%; text-align: left; }
+  .check-row .box { width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--accent); flex: 0 0 auto; display: grid; place-items: center; font-weight: 800; }
+  .check-row.on .box { background: var(--accent); color: var(--accent-ink); }
+  .shot-tip { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-size: 17px; }
+  section.step { display: none; }
+  section.step.active { display: block; }
+  .back-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: none; font-weight: 600; font-size: 16px; }
+  /* Teacher view (?teacher): every part at once, answers shown */
+  .teacher-banner { display: none; background: var(--note-soft); border: 2px solid var(--note); border-radius: 14px; padding: 14px 16px; margin: 8px 0 16px; font-size: 17px; }
+  .teacher-banner a { color: var(--accent); font-weight: 700; }
+  .part-label { display: none; font-size: 14px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 26px 0 8px; }
+  .teacher-note { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 16px; }
+  .teacher-note ul { margin: 6px 0 0; padding-left: 20px; }
+  body.teacher { padding-bottom: 32px; }
+  body.teacher section.step { display: block; }
+  body.teacher .teacher-banner, body.teacher .part-label { display: block; }
+  body.teacher nav.bottom, body.teacher .progress, body.teacher .stepcount, body.teacher #dirReveal, body.teacher #wxNext { display: none !important; }
+  /* ---- School theme: maroon & gold accents (sample C) ---- */
+  :root, :root[data-theme="light"] { --accent: #7a1f2e; --accent-soft: #f6e9eb; --accent-ink: #ffffff; --gold: #e8bf55; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --accent: #c05467; --accent-soft: #3b1a21; --accent-ink: #ffffff; }
+  }
+  :root[data-theme="dark"] { --accent: #c05467; --accent-soft: #3b1a21; --accent-ink: #ffffff; }
+  .card { border-top: 5px solid var(--gold); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .back-link, :root:not([data-theme="light"]) .score-big, :root:not([data-theme="light"]) .teacher-banner a { color: #e6a3ae; } }
+  :root[data-theme="dark"] .back-link, :root[data-theme="dark"] .score-big, :root[data-theme="dark"] .teacher-banner a { color: #e6a3ae; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+  .chip { flex: 1 1 auto; min-height: 52px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); padding: 0 14px; font-weight: 700; font-size: 17px; }
+  .chip.on { border-color: var(--accent); background: var(--accent-soft); }
+  .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; text-align: center; }
+  .trio div { border: 1px solid var(--line); border-radius: 12px; padding: 8px 4px; }
+  .trio b { display: block; font-size: 24px; line-height: 1.2; }
+  .trio span { font-size: 15px; color: var(--muted); }
+  .conv { font-size: 18px; text-align: center; border: 1px solid var(--line); border-radius: 12px; padding: 12px 8px; margin: 12px 0; line-height: 1.7; }
+  .conv s { text-decoration-color: var(--bad); text-decoration-thickness: 2px; }
+  .w { color: var(--cartA); font-weight: 800; } .al { color: var(--cartB); font-weight: 800; }
+  svg text.w { fill: var(--cartA); } svg text.al { fill: var(--cartB); }
+  .tlabel { font-weight: 700; margin: 14px 0 0; }
+  footer.ver { text-align: center; font-size: 11px; color: var(--muted); margin: 24px 0 8px; }
+  .th { color: var(--note); font-weight: 800; } svg text.th { fill: var(--note); }
+  .swap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; text-align: center; }
+  .swap div { border: 1px solid var(--line); border-radius: 12px; padding: 8px 2px; font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .swap span { display: block; font-size: 15px; font-weight: 500; color: var(--muted); }
+  table.twin { width: 100%; border-collapse: collapse; font-size: 18px; margin: 10px 0; }
+  .twin th, .twin td { border-bottom: 1px solid var(--line); padding: 10px 4px; text-align: left; } .twin td:last-child { font-weight: 800; }
+  .slider-row output { font-weight: 800; white-space: nowrap; }
+  svg text.halo { paint-order: stroke; stroke: var(--card); stroke-width: 6px; stroke-linejoin: round; }
+  @media (max-width: 480px) { table.twin { font-size: 16px; } svg text.halo, svg text.ax { font-size: 24px; } }
+  .sim { margin: 12px 0; } .sim svg { touch-action: pan-y; } .sim .grab { touch-action: none; cursor: grab; }
+  .sim .readout { font-size: 20px; margin-top: 10px; min-height: 1.4em; } .sim .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .todo { border: 3px dashed var(--bad); border-radius: 14px; padding: 24px; text-align: center; font-weight: 800; color: var(--bad); }
+  ol.ask { padding-left: 1.3em; margin: 8px 0 14px; } ol.ask li { margin: 4px 0; }
+  .big-btn.peek { border-color: var(--note); border-style: dashed; }
+  .feedback.why { background: var(--card); border: 2px dashed var(--note); color: var(--ink); }
+  .why-h { display: block; font-size: 15px; font-weight: 800; color: var(--note); } .why-f { display: block; font-size: 15px; margin-top: 8px; opacity: .85; }
+  .hint-step { border-left: 5px solid var(--note); background: var(--card); border-radius: 0 12px 12px 0; box-shadow: inset 0 0 0 1px var(--line); padding: 12px 14px; margin-top: 10px; } .hint-step strong:first-child { color: var(--note); margin-right: 6px; }
+  .left { font-weight: 700; white-space: nowrap; }
+  .legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 22px; font-size: 16px; font-weight: 700; margin-top: 6px; } .legend i { display: inline-block; width: 34px; vertical-align: middle; margin-right: 8px; }
+  .tq small { display: block; font-size: 14px; font-weight: 500; color: var(--muted); } .tq td:nth-child(n+2), .tq th:nth-child(n+2) { text-align: right; } .tq .off td { color: var(--muted); font-weight: 500; opacity: .75; } .tq .off td:last-child { font-style: italic; } .tq .net td { font-weight: 800; border-bottom: 0; border-top: 2px solid var(--ink); }
+</style>
+<script src="../../look/dark.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back-link" href="index.html">← Unit 5: Torque and Rotational Dynamics</a>
+  <div class="teacher-banner">
+    <strong>Teacher view.</strong> Every part is shown at once, with correct answers highlighted and the feedback students get for each wrong answer.
+    Students use the <a href="ml4-torque.html">regular lesson link</a>. · <a href="ml4-torque-notes.pdf">Notes sheet (PDF)</a>
+  </div>
+  <header class="top"><div class="kicker">AP Physics 1 · Unit 5 · Mini-Lesson 4</div><button class="theme-btn" id="themeBtn" aria-label="Switch light or dark mode">Theme: Auto</button></header>
+  <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+  <div class="stepcount" id="stepCount"></div>
+
+  <section class="step" data-title="Start">
+    <div class="card">
+      <h1>Torque and Lever Arms</h1>
+      <p class="muted">About 14 minutes · Due before class Monday 1/11</p>
+      <p>In class you flicked a ruler and saw that some flicks turned it easily and some didn't turn it at all. Tonight you'll put numbers on that.</p>
+      <div class="notes-box"><strong>Have your notes sheet out.</strong> When you see an orange <span class="notes-tag" style="margin:0">Notes · Box A</span> tag, fill in that box on your sheet. The diagrams are already drawn, so you only write the key ideas.</div>
+      <label for="nameInput"><strong>Your first and last name</strong></label>
+      <input id="nameInput" class="text-input" type="text" autocomplete="name" autocapitalize="words" placeholder="First Last" style="margin-top:8px">
+      <p class="hint">Your name goes on the results card you'll screenshot at the end.</p>
+    </div>
+  </section>
+
+  <section class="step" data-title="What the ruler showed">
+    <div class="card">
+      <span class="notes-tag">Notes · Box A</span>
+      <h2>What the ruler showed</h2>
+      <p>You held one end of a ruler in place and flicked it. Think back to which flicks worked.</p>
+      <p><strong>All four flicks are equally hard.</strong> Which one won’t turn the ruler at all?</p><div data-mc="m1a" data-gate="m1a">
+        <button class="big-btn">Sideways, at the free end</button>
+        <button class="big-btn">Sideways, at the middle</button>
+        <button class="big-btn">At the free end, straight toward the pin</button>
+        <button class="big-btn">At the free end, at an angle</button>
+      </div>
+      <div class="feedback" id="m1aFb"></div>
+      <div class="notes-box"><strong>Box A:</strong> <strong>Torque</strong> (τ) is how strongly a force turns an object. It depends on three things: the <strong>size</strong> of the force, its <strong>distance</strong> from the axis, and its <strong>angle</strong>.</div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Push a door">
+    <div class="card">
+      <span class="notes-tag">Notes · Box B</span>
+      <h2>Push a door</h2>
+      <p>You’re looking down at a door from above. The hinge is the axis. <strong>Choose where, how hard, and at what angle to push.</strong> Then push it.</p>
+      <div class="sim" data-sim="door"><div class="todo">Interactive not built yet: door</div></div>
+      <p class="eq">τ = rF sin θ</p>
+      <div class="notes-box"><strong>Box B:</strong> r is the distance from the axis to where the force acts. θ is the angle <strong>between r and the force</strong>. Torque is measured in <strong>N·m</strong>. It’s biggest at 90° and zero at 0° or 180°.</div>
+      <p><strong>Why sin θ?</strong> Only the part of the force that’s <strong>perpendicular</strong> to r turns the door. That part is <strong>F<sub>⊥</sub> = F sin θ</strong>. The part that points along the door just pushes on the hinge.</p>
+      <p><strong>Quick check:</strong> You push the door at 90°. Then you push just as hard at the same spot, at 30° to the door. How does the torque change?</p><div data-mc="m2a">
+        <button class="big-btn">It’s one third as big.</button>
+        <button class="big-btn">It’s half as big.</button>
+        <button class="big-btn">It’s the same. Same force, same spot.</button>
+      </div>
+      <div class="feedback" id="m2aFb"></div>
+    </div>
+  </section>
+
+  <section class="step" data-title="The lever arm">
+    <div class="card">
+      <span class="notes-tag">Notes · Box C</span>
+      <h2>The lever arm</h2>
+      <p>You can also put the sin θ with r instead of F. You get the same torque. Draw a dashed line through the force, in both directions. That’s the <strong>line of action</strong>.</p>
+      <p>The <strong>lever arm</strong> is the shortest distance from the axis to that line. <strong>Change the angle</strong> and watch it.</p>
+      <div class="sim" data-sim="lever"><div class="todo">Interactive not built yet: lever</div></div>
+      <p class="eq">τ = F × lever arm</p>
+      <div class="notes-box"><strong>Box C:</strong> Lever arm = <strong>r sin θ</strong>. If the line of action goes through the axis, the lever arm is <strong>zero</strong>, so the torque is zero.</div>
+      <p><strong>Quick check:</strong> A force acts 0.50 m from the axis, at 30° to the rod. What is its lever arm?</p><div data-mc="m3a">
+        <button class="big-btn">0.50 m</button>
+        <button class="big-btn">0.43 m</button>
+        <button class="big-btn">0.25 m</button>
+      </div>
+      <div class="feedback" id="m3aFb"></div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Worked example: the wrench">
+    <div class="card">
+      <span class="notes-tag">Notes · Box D</span>
+      <h2>Worked example: the wrench</h2>
+      <p>You push with 75 N at the end of a 0.20 m wrench, at 90° to it. The bolt won’t move, so you slide on a pipe that makes the wrench 0.50 m long. We’ll call counterclockwise positive, and you’re pushing counterclockwise.</p><div class="wx">
+        <div class="reveal step-line"><strong>Step 1: Without the pipe.</strong> τ = rF sin θ = (0.20)(75)(sin 90°) = <strong>+15 N·m</strong></div>
+        <div class="reveal step-line"><strong>Step 2: With the pipe.</strong> τ = (0.50)(75)(sin 90°) = <strong>+37.5 N·m</strong>. Same push, 2.5 times the torque.</div>
+        <div class="reveal step-line"><strong>Step 3: Now push at 60° to the pipe.</strong> τ = (0.50)(75)(sin 60°) = <strong>+32.5 N·m</strong>. An angle always gives less than 90° does.</div>
+        <div class="reveal step-line"><strong>Step 4: What about a second force?</strong> Rust pushes back with a clockwise torque of 20 N·m. That one is <strong>negative</strong>.</div>
+        <div class="reveal step-line"><strong>Step 5: Add them with signs.</strong> Στ = +32.5 − 20 = <strong>+12.5 N·m</strong>. The net torque is counterclockwise, so the bolt starts to turn.</div>
+        <button class="ghost" style="width:100%;margin-top:12px">Tap to show the next step</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Check 1 of 2">
+    <div class="card">
+      <span class="notes-tag">Notes · Box E</span>
+      <h2>Check 1 of 2</h2>
+      <p>A 40 N force pulls on the end of a 0.30 m handle, at 30° to the handle. It turns the handle <strong>clockwise</strong>. Counterclockwise is positive. What is the torque?</p>
+      <p class="hint">Tap ± to switch the sign.</p>
+      <div class="num-row" data-check="q1"><button class="sign-btn" data-sign="q1" aria-label="Toggle positive or negative">+</button>
+        <input class="num-input" id="q1Input" type="text" inputmode="decimal" placeholder="number" autocomplete="off"><span class="units">N·m</span></div>
+      <button class="primary" id="q1Check" style="width:100%">Check my answer</button>
+      <div class="feedback" id="q1Fb"></div>
+      <div id="q1Hints" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Check 2 of 2">
+    <div class="card">
+      <span class="notes-tag">Notes · Box E</span>
+      <h2>Check 2 of 2</h2>
+      <p>Two pulleys are glued together and turn as one. A string pulls with 15 N on the big one (radius 0.20 m), turning it <strong>counterclockwise</strong>. Another string pulls with 40 N on the small one (radius 0.10 m), turning it <strong>clockwise</strong>. Both pull at 90°. Counterclockwise is positive. What is the net torque?</p>
+      <p class="hint">Tap ± to switch the sign.</p>
+      <div class="num-row" data-check="q2"><button class="sign-btn" data-sign="q2" aria-label="Toggle positive or negative">+</button>
+        <input class="num-input" id="q2Input" type="text" inputmode="decimal" placeholder="number" autocomplete="off"><span class="units">N·m</span></div>
+      <button class="primary" id="q2Check" style="width:100%">Check my answer</button>
+      <div class="feedback" id="q2Fb"></div>
+      <div id="q2Hints" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="step" data-title="Sketch for class">
+    <div class="card">
+      <span class="notes-tag">Notes · Box F</span>
+      <h2>Sketch for class: half the force</h2>
+      <p>Someone pushes on the <strong>middle</strong> of a door with force F, at <strong>30°</strong> to the door. You can only push <strong>half as hard</strong>.</p><p><strong>On your notes sheet:</strong></p><ol class="ask"><li>Draw a push that gives the same torque with half the force.</li><li>Draw a different push that also works.</li><li>Show with numbers or symbols that each one matches.</li></ol><p>There's no answer check here. <strong>Give it your best try and be ready to explain it.</strong> We'll go over it at the start of class, and you'll finish Box F then.</p>
+      <button class="check-row" id="skCheck"><span class="box"></span><span>I drew two pushes in Box F and checked them</span></button>
+    </div>
+  </section>
+
+  <section class="step" data-title="Results">
+    <div class="shot-tip" style="margin:0 0 16px">
+      <strong>Last step: screenshot your results card and turn it in on OnCampus.</strong><br>
+      iPad without a Home button: press the <strong>top button + volume up</strong> together.<br>
+      iPad with a Home button: press the <strong>top button + Home button</strong> together.
+    </div>
+    <div class="card">
+      <h2>Almost done</h2>
+      <button class="check-row" id="notesCheck"><span class="box"></span><span>I filled in Boxes A–E and tried Box F</span></button>
+      <label for="confused"><strong>Still unsure about anything?</strong> <span class="muted">(optional)</span></label>
+      <textarea id="confused" class="text-input" style="margin-top:8px" placeholder="e.g., which angle to use"></textarea>
+    </div>
+    <div class="card results" id="resultsCard">
+      <div class="kicker">Results card · Screenshot this</div>
+      <h2>Mini-Lesson 4: Torque and Lever Arms</h2>
+      <div class="res-row"><span id="rName" style="font-weight:700"></span><span id="rDate" class="muted"></span></div>
+      <div class="res-row"><span>Correct on first try</span><span class="score-big" id="rScore"></span></div>
+      <div class="res-row"><span>1. Torque at an angle</span><span class="badge" id="r_q1"></span></div>
+      <div class="res-row"><span>2. Net torque on a double pulley</span><span class="badge" id="r_q2"></span></div>
+      <div class="res-row"><span>Half-the-force sketch</span><span class="badge" id="r_sk"></span></div>
+      <div class="res-row"><span>Notes sheet</span><span class="badge" id="rNotes"></span></div>
+      <div class="res-row" id="rConfRow" style="display:none"><span>Unsure about: <em id="rConf"></em></span></div>
+      <div class="res-row"><span class="muted">Check code</span><span class="muted" id="rCode"></span></div>
+    </div>
+  </section>
+  <footer class="ver">Mini-Lesson 4: Torque and Lever Arms · Version 1.1 · Updated Dec 29, 2026</footer>
+</div>
+<nav class="bottom"><div class="inner"><button class="ghost" id="backBtn">Back</button><button class="primary" id="nextBtn">Start</button></div></nav>
+
+<script>
+(function () {
+  var L = {"code": "U5ML4", "gates": ["m1a"], "checks": ["q1", "q2"], "mc": {"m1a": {"kind": "gate", "good": "<strong>Right.<\/strong> It pushes straight at the axis, so nothing makes the ruler turn.", "opts": [{"m": "<strong>That one turns it the most.<\/strong> Which flick just pushes on the pin?"}, {"m": "<strong>That one turns it, just not as easily.<\/strong> Which flick just pushes on the pin?"}, {"ok": 1}, {"m": "<strong>Part of that flick is sideways, so it turns.<\/strong> Which flick has no sideways part?"}]}, "m2a": {"kind": "quick", "good": "<strong>Yes.<\/strong> sin 30° = 0.5, so the torque is cut in half.", "opts": [{"m": "<strong>Torque follows sin θ, not θ.<\/strong> What is sin 30°?"}, {"ok": 1}, {"m": "<strong>The angle matters too.<\/strong> Try 30° on the door above."}]}, "m3a": {"kind": "quick", "good": "<strong>Yes.<\/strong> r sin θ = 0.50 × sin 30° = 0.25 m.", "opts": [{"m": "<strong>That’s r.<\/strong> The lever arm only equals r when the force is at 90°."}, {"m": "<strong>That’s r cos θ.<\/strong> The angle is measured from the rod, so which one do you need, sine or cosine?"}, {"ok": 1}]}}, "num": {"q1": {"ans": -6, "tol": 0.1, "show": "−6.0 N·m", "why": "τ = rF sin θ = (0.30)(40)(sin 30°) = 6.0 N·m, and clockwise is negative.", "hints": ["Use τ = rF sin θ with r = 0.30 m, F = 40 N, and θ = 30°.", "sin 30° = 0.50, so the size is (0.30)(40)(0.50). Then decide: is clockwise positive or negative?"], "bad": [{"v": 6, "t": 0.1, "abs": 0, "label": "+6.0 (sign)", "m": "<strong>The size is right.<\/strong> Which way does it turn, and what sign is that?", "h": 0}, {"v": 12, "t": 0.05, "abs": 1, "label": "±12 (no angle)", "m": "<strong>That would be right at 90°.<\/strong> This force is at 30° to the handle.", "h": 1}, {"v": 10.4, "t": 0.2, "abs": 1, "label": "±10.4 (cosine)", "m": "<strong>Check sine or cosine.<\/strong> The angle is measured from the handle.", "h": 1}, {"v": 11.86, "t": 0.05, "abs": 1, "label": "±11.9 (calculator in radians)", "m": "<strong>Check your calculator.<\/strong> Is it in degrees?", "h": 1}]}, "q2": {"ans": -1, "tol": 0.05, "show": "−1.0 N·m", "why": "Στ = +(0.20)(15) − (0.10)(40) = 3.0 − 4.0 = −1.0 N·m.", "hints": ["Find the big pulley’s torque first: τ = rF = (0.20)(15). Is it positive or negative?", "The big pulley’s torque is +3.0 N·m. Now find the small pulley’s torque, give it a sign, and add."], "bad": [{"v": 1, "t": 0.05, "abs": 0, "label": "+1.0 (sign)", "m": "<strong>The size is right.<\/strong> Which torque is bigger, and which way does it turn?", "h": 0}, {"v": 7, "t": 0.1, "abs": 1, "label": "±7.0 (added them)", "m": "<strong>They turn opposite ways.<\/strong> One of them needs a minus sign.", "h": 1}, {"v": 25, "t": 0.5, "abs": 1, "label": "±25 (subtracted forces)", "m": "<strong>That’s the difference in force.<\/strong> Find each torque first. They have different radii.", "h": 1}, {"v": 3, "t": 0.05, "abs": 1, "label": "±3.0 (big pulley only)", "m": "<strong>That’s only the big pulley.<\/strong> Now add the other torque, with its sign.", "h": 2}]}}, "sketch": ["Original torque, for a door of width w: (w/2)(F)(sin 30°) = wF/4.", "<strong>Push at the middle at 90°:<\/strong> (w/2)(F/2)(1) = wF/4 ✓", "<strong>Push at the outer edge at 30°:<\/strong> (w)(F/2)(sin 30°) = wF/4 ✓", "Other answers work too, as long as (distance)(sin θ) = w/2. For example, ¾ of the way out at about 42°.", "Watch for: changing both at once (outer edge at 90° gives twice the torque needed)."], "unsure": "which angle to use"};
+  function $(id) { return document.getElementById(id); }
+  function all(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  var TEACHER = /[?&]teacher\b/.test(location.search), CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // ---------- Theme ----------
+  var root = document.documentElement, themeBtn = $('themeBtn'), modes = ['auto', 'light', 'dark'], mode = 'auto';
+  try { mode = localStorage.getItem('lp-theme') || 'auto'; } catch (e) {}
+  function applyTheme() {
+    if (mode === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', mode);
+    themeBtn.textContent = 'Theme: ' + mode.charAt(0).toUpperCase() + mode.slice(1);
+  }
+  themeBtn.addEventListener('click', function () { mode = modes[(modes.indexOf(mode) + 1) % 3]; try { localStorage.setItem('lp-theme', mode); } catch (e) {} applyTheme(); });
+  applyTheme();
+
+  // ---------- Navigation ----------
+  var steps = all('section.step'), cur = 0, nextBtn = $('nextBtn'), backBtn = $('backBtn'), nameInput = $('nameInput');
+  var gate = {}, st = {}, notesDone = false; // gate[k]: a must-get-right question; st[k]: a scored check
+  L.gates.forEach(function (k) { gate[k] = false; });
+  L.checks.forEach(function (k) { st[k] = { first: null, right: false, tries: 0, done: false }; });
+  var sketch = false;
+  function canAdvance() {
+    if (cur === 0) return nameInput.value.trim().length >= 3;
+    return all('[data-gate]', steps[cur]).every(function (e) { return gate[e.getAttribute('data-gate')]; }) &&
+      all('[data-check]', steps[cur]).every(function (e) { return st[e.getAttribute('data-check')].done; }) &&
+      (!steps[cur].querySelector('#skCheck') || sketch);
+  }
+  function upd() { nextBtn.disabled = !canAdvance(); }
+  function render() {
+    steps.forEach(function (s, i) { s.classList.toggle('active', i === cur); });
+    $('bar').style.width = (cur / (steps.length - 1) * 100) + '%';
+    $('stepCount').textContent = 'Part ' + (cur + 1) + ' of ' + steps.length + ' · ' + steps[cur].getAttribute('data-title');
+    backBtn.style.visibility = cur === 0 ? 'hidden' : 'visible';
+    nextBtn.style.display = cur === steps.length - 1 ? 'none' : '';
+    nextBtn.textContent = cur === 0 ? 'Start' : (cur === steps.length - 2 ? 'See my results' : 'Next');
+    upd(); if (cur === steps.length - 1) buildResults(); window.scrollTo(0, 0);
+  }
+  nextBtn.addEventListener('click', function () { if (canAdvance() && cur < steps.length - 1) { cur++; render(); } });
+  backBtn.addEventListener('click', function () { if (cur > 0) { cur--; render(); } });
+  nameInput.addEventListener('input', upd);
+  function fb(id, ok, html) { var el = $(id); el.className = 'feedback show ' + (ok ? 'good' : 'bad'); el.innerHTML = html; }
+  function record(k, ok) { var s = st[k]; s.tries++; if (s.first === null) s.first = ok; if (ok) s.right = true; if (ok || s.tries >= 3) s.done = true; upd(); }
+
+  var EXPLORE = '<span class="why-f">Curious? Tap the other choices to see why they’re wrong.</span>';
+  // ---------- Multiple choice: gate (must get right), quick (practice) or check (scored, 3 tries) ----------
+  // Once it's answered, the score is locked and the other choices can be tapped to see why they're wrong.
+  Object.keys(L.mc).forEach(function (k) {
+    var M = L.mc[k], btns = all('[data-mc="' + k + '"] .big-btn'), solved = false;
+    btns.forEach(function (b, i) { b.addEventListener('click', function () {
+      if (solved) {
+        btns.forEach(function (x) { x.classList.remove('peek'); });
+        if (M.opts[i].ok) { fb(k + 'Fb', true, M.good + EXPLORE); return; }
+        b.classList.add('peek'); $(k + 'Fb').className = 'feedback show why'; $(k + 'Fb').innerHTML = '<span class="why-h">Why not this one?</span>' + M.opts[i].m + '<span class="why-f">The right answer is still in green. Looking at the others doesn’t change your score.</span>'; return;
+      }
+      var o = M.opts[i], ok = !!o.ok; btns.forEach(function (x) { x.classList.remove('right', 'wrong'); }); b.classList.add(ok ? 'right' : 'wrong');
+      if (M.kind === 'check') record(k, ok);
+      if (M.kind === 'gate' && ok) { gate[k] = true; upd(); }
+      if (ok && $(k + 'More')) $(k + 'More').classList.add('show');
+      var tail = ''; if (M.kind === 'check' && !ok && st[k].done) { btns.forEach(function (x, j) { if (M.opts[j].ok) x.classList.add('right'); }); tail = '<br><strong>The correct answer is now in green.</strong> ' + M.good + ' Tap Next to move on.'; }
+      if (ok || tail) solved = true;
+      fb(k + 'Fb', ok, (ok ? M.good : o.m + tail) + (solved ? EXPLORE : ''));
+    }); });
+  });
+
+  // ---------- Number checks: each miss names the mistake and opens the next hint. Repeating an answer doesn't use up a try ----------
+  var neg = {}, tried = {}, hintN = {};
+  function showHints(k) { $(k + 'Hints').innerHTML = L.num[k].hints.slice(0, hintN[k] || 0).map(function (h, i) { return '<div class="hint-step"><strong>Hint ' + (i + 1) + '</strong> ' + h + '</div>'; }).join(''); }
+  all('[data-sign]').forEach(function (b) { b.addEventListener('click', function () { var q = b.getAttribute('data-sign'); neg[q] = !neg[q]; b.textContent = neg[q] ? '−' : '+'; }); });
+  Object.keys(L.num).forEach(function (k) {
+    $(k + 'Check').addEventListener('click', function () {
+      if (st[k].done) return;
+      var raw = $(k + 'Input').value.replace(/−/g, '-').replace(/[^0-9.\-]/g, ''), val = parseFloat(raw), N = L.num[k];
+      if (isNaN(val)) { fb(k + 'Fb', false, 'Type a number first.'); return; }
+      if (raw.charAt(0) !== '-' && neg[k]) val = -val;
+      var ok = Math.abs(val - N.ans) <= N.tol; tried[k] = tried[k] || [];
+      if (!ok && tried[k].indexOf(val) >= 0) { fb(k + 'Fb', false, '<strong>You already tried that number,</strong> so it didn’t use up a try. ' + (hintN[k] ? 'Work through the hint below, then try again.' : 'Read the question again and change one thing.')); return; }
+      tried[k].push(val); record(k, ok);
+      if (ok) { fb(k + 'Fb', true, '<strong>Correct: ' + N.show + '.</strong> ' + N.why); return; }
+      var m = '<strong>Not yet.</strong>', lv = 1, left = 3 - st[k].tries; N.bad.some(function (b) { if (Math.abs((b.abs ? Math.abs(val) : val) - b.v) <= b.t) { m = b.m; lv = b.h; return true; } });
+      if (lv) hintN[k] = Math.min(N.hints.length, Math.max(lv, hintN[k] || 0, st[k].tries)); // b.h 0: the message is enough; 2: already past the first step
+      showHints(k); if (left > 0) m += ' <span class="left">' + left + (left === 1 ? ' try' : ' tries') + ' left.</span>';
+      fb(k + 'Fb', false, m + (st[k].done ? '<br><strong>Answer: ' + N.show + '.</strong> ' + N.why + ' Tap Next to move on.' : ''));
+    });
+  });
+
+  // ---------- Worked examples and the sketch for class ----------
+  all('.wx').forEach(function (w) {
+    var r = all('.reveal', w), i = 0, b = w.querySelector('button');
+    b.addEventListener('click', function () { if (i < r.length) r[i++].classList.add('show'); if (i >= r.length) b.style.display = 'none'; });
+  });
+  function tick(el, on) { el.classList.toggle('on', on); el.querySelector('.box').textContent = on ? '✓' : ''; }
+  if ($('skCheck')) $('skCheck').addEventListener('click', function () { sketch = !sketch; tick(this, sketch); upd(); });
+
+  // ---------- Results ----------
+  $('notesCheck').addEventListener('click', function () { notesDone = !notesDone; tick(this, notesDone); buildResults(); });
+  $('confused').addEventListener('input', buildResults);
+  function setBadge(id, t, c) { $(id).textContent = t; $(id).className = 'badge ' + c; }
+  function buildResults() {
+    var name = nameInput.value.trim(), d = new Date();
+    $('rName').textContent = name;
+    $('rDate').textContent = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    var score = L.checks.filter(function (k) { return st[k].first === true; }).length; $('rScore').textContent = score + '/' + L.checks.length;
+    L.checks.forEach(function (k) { var s = st[k]; if (s.first === true) setBadge('r_' + k, '✓ first try', 'g'); else if (s.right) setBadge('r_' + k, '✓ after ' + s.tries + ' tries', 'y'); else setBadge('r_' + k, '✗ review in class', 'r'); });
+    if ($('r_sk')) setBadge('r_sk', sketch ? '✓ ready for class' : 'not done', sketch ? 'g' : 'r');
+    setBadge('rNotes', notesDone ? '✓ done' : 'not checked', notesDone ? 'g' : 'r');
+    var c = $('confused').value.trim(); $('rConfRow').style.display = c ? '' : 'none'; $('rConf').textContent = c;
+    var s = L.code + '|' + name.toLowerCase() + '|' + score + '|' + d.toDateString(), h = 7;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1679616;
+    $('rCode').textContent = h.toString(36).toUpperCase().padStart(4, '0');
+  }
+
+  // ---------- Toolkit for interactives. Each one is sim('name', function (K) { ... }) in content/mlN-sims.js ----------
+  var U = {
+    TEACHER: TEACHER, CALM: CALM,
+    num: function (x, d) { var r = x.toFixed(d); if (parseFloat(r) === 0) r = (0).toFixed(d); return r.replace('-', '−'); },
+    sg: function (x, d) { var r = U.num(x, d); return x > 0 && parseFloat(r) !== 0 ? '+' + r : r; }, // signed: +3.0, −3.0, 0.0
+    clamp: function (x, a, b) { return Math.max(a, Math.min(b, x)); },
+    pt: function (cx, cy, r, a) { return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; }, // a in rad, counterclockwise from +x
+    line: function (x1, y1, x2, y2, c, w, more) { return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + c + '" stroke-width="' + w + '" ' + (more || '') + '/>'; },
+    text: function (x, y, s, more) { return '<text x="' + x + '" y="' + y + '" font-size="20" ' + (more || '') + '>' + s + '</text>'; }, // class="halo" keeps it readable over lines
+    arrow: function (x1, y1, x2, y2, c, w) { // straight arrow from point 1 to point 2; draws nothing if very short
+      var dx = x2 - x1, dy = y2 - y1, n = Math.sqrt(dx * dx + dy * dy); if (n < 4) return ''; var h = Math.min(20, n * 0.6), ux = dx / n, uy = dy / n, bx = x2 - ux * h, by = y2 - uy * h, k = h * 0.55;
+      return U.line(x1, y1, bx + ux * 2, by + uy * 2, c, w || 6) + '<polygon fill="' + c + '" points="' + [[x2, y2], [bx - uy * k, by + ux * k], [bx + uy * k, by - ux * k]].map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '"/>';
+    },
+    arc: function (cx, cy, r, a0, a1) { // path data for an arc from a0 to a1 (rad)
+      var s = ''; for (var i = 0, n = Math.max(2, Math.ceil(Math.abs(a1 - a0) * 12)); i <= n; i++) { var p = U.pt(cx, cy, r, a0 + (a1 - a0) * i / n); s += (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); } return s;
+    },
+    arcArrow: function (cx, cy, r, a0, a1, c, w) { var b = a1 - (a1 > a0 ? 1 : -1) * Math.min(18 / r, Math.abs(a1 - a0) * 0.6), p = U.pt(cx, cy, r, b), q = U.pt(cx, cy, r, a1); return '<path d="' + U.arc(cx, cy, r, a0, b) + '" fill="none" stroke="' + c + '" stroke-width="' + (w || 6) + '"/>' + U.arrow(p[0] - (q[0] - p[0]) * 0.3, p[1] - (q[1] - p[1]) * 0.3, q[0], q[1], c, w || 6); },
+    curve: function (fn, X, Y, a, b) { var s = ''; for (var i = 0; i <= 60; i++) { var t = a + (b - a) * i / 60; s += (i ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(fn(t)).toFixed(1); } return s; }
+  };
+  var C = { force: 'var(--cartB)', angle: 'var(--note)', omega: 'var(--cartA)', good: 'var(--good)', ink: 'var(--ink)', muted: 'var(--muted)', line: 'var(--line)', steel: '#94a3b8', dark: '#475569', wood: '#a8733f', woodDark: '#7a4f27', maroon: '#7a1f2e', gold: '#e8bf55' };
+  function sim(name, build) {
+    var box = document.querySelector('[data-sim="' + name + '"]'); if (!box) { console.error('No spot for sim ' + name); return; }
+    box.innerHTML = ''; var step = steps.indexOf(box.closest('section.step')), n = 0;
+    function add(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; box.appendChild(e); return e; }
+    var K = { C: C, box: box, add: add };
+    Object.keys(U).forEach(function (k) { K[k] = U[k]; });
+    K.visible = function () { return TEACHER || cur === step; };
+    // K.svg(w, h, label) -> el; draw with el.innerHTML = '...'. K.xy(el, event) gives viewBox coordinates.
+    K.svg = function (w, h, label) { var e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); e.setAttribute('viewBox', '0 0 ' + w + ' ' + h); e.setAttribute('role', 'img'); e.setAttribute('aria-label', label); box.appendChild(e); return e; };
+    K.xy = function (el, ev) { var r = el.getBoundingClientRect(), v = el.viewBox.baseVal; return [(ev.clientX - r.left) * v.width / r.width, (ev.clientY - r.top) * v.height / r.height]; };
+    // K.drag(svg, fn): fn(x, y, 'start'|'move'|'end'); return false from 'start' to ignore a touch that missed.
+    K.drag = function (el, fn) {
+      var on = false; el.addEventListener('pointerdown', function (e) { var p = K.xy(el, e); on = fn(p[0], p[1], 'start') !== false; if (on) { el.setPointerCapture(e.pointerId); e.preventDefault(); } });
+      el.addEventListener('pointermove', function (e) { if (on) { var p = K.xy(el, e); fn(p[0], p[1], 'move'); } });
+      ['pointerup', 'pointercancel'].forEach(function (t) { el.addEventListener(t, function (e) { if (on) { var p = K.xy(el, e); on = false; fn(p[0], p[1], 'end'); } }); });
+      el.addEventListener('touchmove', function (e) { if (on) e.preventDefault(); }, { passive: false });
+    };
+    // K.slider({label, min, max, step, val, show: v => 'text', on: v => {}}) -> {get, set}
+    K.slider = function (o) {
+      var id = 'sl_' + name + (n++), d = add('div', 'slider-row', '<label for="' + id + '"><span>' + o.label + '</span><output></output></label><input type="range" id="' + id + '" min="' + o.min + '" max="' + o.max + '" step="' + o.step + '" value="' + o.val + '">');
+      var i = d.querySelector('input'), out = d.querySelector('output'); function sh() { out.innerHTML = o.show(+i.value); } sh();
+      i.addEventListener('input', function () { sh(); if (o.on) o.on(+i.value); });
+      return { get: function () { return +i.value; }, set: function (v) { i.value = v; sh(); } };
+    };
+    // K.chips([['key', 'Label'], ...], startKey, key => {}) -> {get, set}
+    K.chips = function (list, start, on) {
+      var d = add('div', 'chips'), v = start; function mark() { all('.chip', d).forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-k') === v); }); }
+      list.forEach(function (c) { var b = document.createElement('button'); b.className = 'chip'; b.setAttribute('data-k', c[0]); b.innerHTML = c[1]; b.addEventListener('click', function () { v = c[0]; mark(); on(v); }); d.appendChild(b); }); mark();
+      return { get: function () { return v; }, set: function (k) { v = k; mark(); } };
+    };
+    K.button = function (label, on, ghost) { var b = add('button', ghost ? 'ghost' : 'primary', label); b.style.width = '100%'; b.style.marginTop = '10px'; b.addEventListener('click', on); return b; };
+    K.readout = function () { return add('div', 'readout'); };
+    K.trio = function (labels) { var d = add('div', 'trio', labels.map(function (l) { return '<div><b></b><span>' + l + '</span></div>'; }).join('')); d.style.gridTemplateColumns = 'repeat(' + labels.length + ',1fr)'; var b = all('b', d); return function () { for (var i = 0; i < b.length; i++) b[i].innerHTML = arguments[i]; }; };
+    // K.run(dt => keepGoing) -> {start, stop, on}. Stops by itself when the student leaves the part.
+    K.run = function (stepFn, onStop) {
+      var on = false, last = 0; function f(t) { if (!on) return; if (!K.visible()) { on = false; if (onStop) onStop(); return; } var dt = last ? Math.min((t - last) / 1000, 0.1) : 0; last = t; if (stepFn(dt) === false) { on = false; if (onStop) onStop(); return; } requestAnimationFrame(f); }
+      return { start: function () { if (!on) { on = true; last = 0; requestAnimationFrame(f); } }, stop: function () { if (on) { on = false; if (onStop) onStop(); } }, on: function () { return on; } };
+    };
+    build(K);
+  }
+  // Shared for ML4: a door seen from above, hinge at (0, 0), 0.80 m = 300 px. Everything on the door is drawn in the door's own frame and rotates with it.
+  var DS = 375, DK = 2.6; // px per meter, px per newton
+  function dWall(K, hx, hy, w) { // wall on both sides, cut at the doorway
+    function block(a, b) { var s = '<rect x="' + a + '" y="' + (hy - 14) + '" width="' + (b - a) + '" height="28" fill="' + K.C.steel + '" stroke="' + K.C.dark + '" stroke-width="2"/>'; for (var x = a + 14; x < b - 8; x += 22) s += K.line(x, hy + 12, x + 12, hy - 12, K.C.dark, 1.5, 'stroke-opacity="0.45"'); return s; }
+    return block(-6, hx - 12) + block(hx + 0.8 * DS + 8, w + 6);
+  }
+  function dDoor(K) {
+    var L = 0.8 * DS, k = L - 26, s = '';
+    s += K.line(k, -8, k, -17, K.C.dark, 6) + '<circle cx="' + k + '" cy="-20" r="8" fill="' + K.C.gold + '" stroke="' + K.C.dark + '" stroke-width="2"/>'; // knob on the far side, so it never covers the push
+    return s + '<rect x="0" y="-9" width="' + L + '" height="18" rx="3" fill="' + K.C.wood + '" stroke="' + K.C.woodDark + '" stroke-width="2.5"/>' + K.line(10, -2.5, L - 8, -2.5, K.C.woodDark, 1.2, 'stroke-opacity="0.5"') + K.line(10, 3.5, L - 8, 3.5, K.C.woodDark, 1.2, 'stroke-opacity="0.5"');
+  }
+  function dPin(K, x, y) { return '<circle cx="' + x + '" cy="' + y + '" r="11" fill="' + K.C.dark + '" stroke="#fff" stroke-width="3"/>'; }
+  function dLab(K, x, y, s, c, more) { return K.text(x.toFixed(1), (y + 7).toFixed(1), s, 'text-anchor="middle" font-weight="800" class="halo" style="fill:' + c + '" ' + (more || '')); }
+  function dForce(K, px, F, deg) { // arrow that ends at (px, 0) and pushes at deg from the hinge-to-point direction
+    var a = deg * Math.PI / 180, n = F * DK; return K.arrow(px - n * Math.cos(a), n * Math.sin(a), px, 0, K.C.force, 8);
+  }
+  function dTheta(K, px, deg) { // the angle between the door (hinge side) and the arrow
+    if (deg < 1) return ''; var m = Math.PI + (deg > 90 ? 35 : deg / 2) * Math.PI / 180, q = K.pt(px, 0, deg < 40 ? 74 : 62, m);
+    return '<path d="' + K.arc(px, 0, 42, Math.PI, Math.PI * (1 + deg / 180)) + '" fill="none" stroke="' + K.C.angle + '" stroke-width="5"/>' + (deg > 20 ? dLab(K, q[0], q[1], 'θ', K.C.angle) : '');
+  }
+
+  sim('door', function (K) {
+    var HX = 150, HY = 334, W = 600, r = 0.8, F = 30, th = 90, t = -1, open = 0, btn, run;
+    var svg = K.svg(W, 490, 'A door seen from above, with a hinge on the left and a red arrow showing the push'); svg.style.cssText = 'display:block;width:100%;max-width:440px;margin:0 auto';
+    function tau() { return r * F * Math.sin(th * Math.PI / 180); }
+    function none() { return Math.abs(tau()) < 1e-6; }
+    function draw() {
+      var px = r * DS, a = th * Math.PI / 180, still = open === 0, g = '', perp = F * DK * Math.sin(a), s = dWall(K, HX, HY, W);
+      s += '<path d="' + K.arc(HX, HY, 0.8 * DS, 0.06, 85 * Math.PI / 180) + 'L' + HX + ' ' + HY + '" fill="' + K.C.wood + '" fill-opacity="0.08" stroke="' + K.C.muted + '" stroke-opacity="0.6" stroke-width="2" stroke-dasharray="6 8"/>' + (still ? K.text(HX + 136, HY - 150, 'door swings this way', 'text-anchor="middle" font-size="18" style="fill:' + K.C.muted + '"') : '');
+      g += dDoor(K);
+      if (still) { g += K.line(0, -44, px, -44, K.C.ink, 2.5) + K.line(0, -52, 0, -36, K.C.ink, 2.5) + K.line(px, -52, px, -36, K.C.ink, 2.5) + dLab(K, Math.max(px / 2, 64), -66, 'r = ' + r.toFixed(2) + ' m', K.C.ink) + dTheta(K, px, th); }
+      if (th !== 90 && perp > 8) { var h = Math.min(15, perp * 0.5); g += K.line(px, perp, px, h, K.C.force, 4, 'stroke-dasharray="8 6"') + '<polygon points="' + px + ',0 ' + (px - 7) + ',' + h + ' ' + (px + 7) + ',' + h + '" fill="' + K.C.force + '"/>'; }
+      g += dForce(K, px, F, th);
+      if (still) {
+        g += dLab(K, px - (F * DK + 20) * Math.cos(a), (F * DK + 20) * Math.sin(a) + (Math.sin(a) < 0.2 ? 32 : 0), 'F', K.C.force);
+        if (th !== 90 && perp > 8) { var off = th < 90 ? [30, perp - 4] : th < 115 ? [-28, perp - 4] : [-2, perp + 20]; g += dLab(K, px + off[0], off[1], 'F<tspan dy="5" font-size="15">⊥</tspan>', K.C.force); }
+      }
+      svg.innerHTML = s + '<g transform="translate(' + HX + ' ' + HY + ') rotate(' + (-open).toFixed(2) + ')">' + g + '</g>' + dPin(K, HX, HY) + dLab(K, HX - 62, HY + 34, 'hinge', K.C.ink);
+      var eq = 'τ = (' + r.toFixed(2) + ' m)(' + F + ' N)(sin ' + th + '°) = ' + K.num(tau(), 1) + ' N·m';
+      out.innerHTML = eq + (t >= 0 && none() ? '<br>No torque, so the door doesn’t turn.' : '');
+    }
+    function shut() { run.stop(); t = -1; open = 0; btn.innerHTML = 'Push the door'; draw(); }
+    run = K.run(function (dt) { t += dt; open = Math.min(85, 2 * tau() * Math.pow(Math.min(t, 1.5) / 1.5, 2)); draw(); return t < 1.5 && open < 85; }, function () { btn.innerHTML = 'Close it and push again'; });
+    btn = K.button('Push the door', function () { run.stop(); t = 0; open = 0; if (none()) { draw(); return; } btn.innerHTML = 'Start over'; run.start(); draw(); });
+    var out = K.readout();
+    K.slider({ label: 'Where you push (r)', min: 0.1, max: 0.8, step: 0.1, val: r, show: function (v) { return v.toFixed(2) + ' m'; }, on: function (v) { r = Math.round(v * 10) / 10; shut(); } });
+    K.slider({ label: 'Angle to the door (θ)', min: 0, max: 180, step: 15, val: th, show: function (v) { return v + '°'; }, on: function (v) { th = v; shut(); } });
+    K.chips([['20', '20 N'], ['30', '30 N'], ['50', '50 N']], '30', function (k) { F = +k; shut(); });
+    draw();
+  });
+
+  sim('lever', function (K) {
+    var HX = 160, HY = 205, W = 640, H = 410, F = 50, L = 0.8 * DS, th = 45;
+    var svg = K.svg(W, H, 'The same door with the line of action and the lever arm drawn'); svg.style.cssText = 'display:block;width:100%;max-width:520px;margin:0 auto';
+    K.add('div', 'legend', '<span><i style="border-top:4px dashed ' + K.C.force + '"></i>line of action</span><span><i style="border-top:6px solid ' + K.C.good + '"></i>lever arm</span>');
+    var out = K.readout();
+    function draw() {
+      var a = th * Math.PI / 180, dx = Math.cos(a), dy = -Math.sin(a), px = HX + L, arm = L * Math.sin(a), fx = HX + arm * Math.sin(a), fy = HY + arm * Math.cos(a), up = th > 90, s = dWall(K, HX, HY, W);
+      var t0 = -900, t1 = 900; [[px, dx, 6, W - 6], [HY, dy, 8, H - 8]].forEach(function (q) { if (Math.abs(q[1]) > 1e-6) { var u = (q[2] - q[0]) / q[1], v = (q[3] - q[0]) / q[1]; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } });
+      s += '<g transform="translate(' + HX + ' ' + HY + ')">' + dDoor(K) + '</g>' + K.line(px + dx * t0, HY + dy * t0, px + dx * t1, HY + dy * t1, K.C.force, 3, 'stroke-dasharray="11 8"');
+      s += '<g transform="translate(' + HX + ' ' + HY + ')">' + dTheta(K, L, th) + dForce(K, L, F, th) + dLab(K, L - (F * DK + 4) * dx + 24 * (th > 90 ? 1 : -1) * Math.abs(dy), -(F * DK + 4) * dy + (Math.abs(dy) < 0.6 ? 26 : 4), 'F', K.C.force) + '</g>';
+      s += K.line(HX, HY, fx, fy, K.C.good, 8, 'stroke-linecap="round"');
+      if (th !== 90) { var ux = (HX - fx) / arm, uy = (HY - fy) / arm, k = 15, sg = up ? -1 : 1; s += '<path d="M' + (fx + ux * k) + ' ' + (fy + uy * k) + 'l' + dx * k * sg + ' ' + dy * k * sg + 'l' + -ux * k + ' ' + -uy * k + '" fill="none" stroke="' + K.C.ink + '" stroke-width="2.5"/>'; }
+      var nx = -Math.cos(a) * (up ? -1 : 1), ny = Math.sin(a) * (up ? -1 : 1), d = 26 + 40 * Math.abs(nx), f = 0.5; if (th === 90) ny = 1;
+      s += dLab(K, HX + (fx - HX) * f + nx * d, HY + (fy - HY) * f + ny * d, 'lever arm', K.C.good) + dLab(K, HX + 150, up ? HY + 36 : HY - 34, 'r = 0.80 m', K.C.ink) + dPin(K, HX, HY);
+      svg.innerHTML = s;
+      out.innerHTML = 'Lever arm = <span style="color:' + K.C.good + '">' + K.num(0.8 * Math.sin(a), 2) + ' m</span>, so τ = (50 N)(' + K.num(0.8 * Math.sin(a), 2) + ' m) = ' + K.num(40 * Math.sin(a), 1) + ' N·m';
+    }
+    K.slider({ label: 'Angle to the door (θ)', min: 15, max: 165, step: 15, val: th, show: function (v) { return v + '°'; }, on: function (v) { th = v; draw(); } });
+    draw();
+  });
+
+  render();
+
+  // ---------- Teacher view: add ?teacher to the URL ----------
+  if (TEACHER) {
+    document.body.classList.add('teacher'); document.title = 'Teacher view · ' + document.title;
+    steps.forEach(function (s, i) { var l = document.createElement('div'); l.className = 'part-label'; l.textContent = 'Part ' + (i + 1) + ' of ' + steps.length + ' · ' + s.getAttribute('data-title'); s.insertBefore(l, s.firstChild); });
+    var note = function (el, html) { var x = document.createElement('div'); x.className = 'teacher-note'; x.innerHTML = html; el.parentNode.insertBefore(x, el.nextSibling); };
+    var list = function (a) { return '<ul>' + a.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; };
+    all('.reveal').forEach(function (r) { r.classList.add('show'); }); all('.wx > button').forEach(function (b) { b.style.display = 'none'; });
+    var how = { gate: 'they must get it right before Next unlocks', quick: 'practice only, not scored', check: 'up to 3 tries, then the right answer turns green' };
+    Object.keys(L.mc).forEach(function (k) {
+      var M = L.mc[k], b = all('[data-mc="' + k + '"] .big-btn'); M.opts.forEach(function (o, i) { if (o.ok) b[i].classList.add('right'); }); fb(k + 'Fb', true, M.good);
+      note($(k + 'Fb'), '<strong>Feedback for the other choices</strong> (' + how[M.kind] + '):' + list(M.opts.map(function (o, i) { return o.ok ? '' : '"' + b[i].textContent + '": ' + o.m; }).filter(Boolean)));
+    });
+    Object.keys(L.num).forEach(function (k) {
+      var N = L.num[k]; $(k + 'Input').value = String(Math.abs(N.ans)); document.querySelector('[data-sign="' + k + '"]').textContent = N.ans < 0 ? '−' : '+'; fb(k + 'Fb', true, '<strong>Answer: ' + N.show + '.</strong> ' + N.why);
+      note($(k + 'Fb'), '<strong>Feedback for wrong answers</strong> (up to 3 tries, accepts ±' + N.tol + '). After the third miss, the answer and work are shown.' + list(N.bad.map(function (b) { return b.label + ': ' + b.m; }).concat(['Anything else: "Not yet," plus the next hint'])) + '<strong>Hints</strong> (the first miss opens Hint 1, the second opens Hint 2; a student who already has the first step goes straight to Hint 2; repeating a number doesn’t use a try):' + list(N.hints));
+    });
+    if ($('skCheck')) { sketch = true; tick($('skCheck'), true); note($('skCheck'), '<strong>Answers for class</strong> (students don\'t see any of this):' + list(L.sketch)); }
+    nameInput.value = 'Sample Student'; L.checks.forEach(function (k, i) { st[k] = { first: i === 0, right: true, tries: i + 1, done: true }; });
+    notesDone = true; tick($('notesCheck'), true); $('confused').value = L.unsure; buildResults();
+    note($('resultsCard'), '<strong>Sample card</strong> showing what students screenshot for OnCampus. The check code changes with name, score, and date.');
+    window.scrollTo(0, 0);
+  }
+})();
+</script>
+<script src="../../look/lesson.js" defer></script>
+</body>
+</html>

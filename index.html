@@ -6,7 +6,7 @@
 <title>Physics · Lucki Physics</title>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--ink:#132033;--muted:#5b6679;--line:#d8deea;--accent:#7a1f2e;--accent-soft:#f6e9eb;--amber:#8a6408;--amber-soft:#fbf3dc;--gold:#e8bf55;}
-@media (prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#1e293b;--ink:#e8edf6;--muted:#94a3b8;--line:#334155;--accent:#e6a3ae;--accent-soft:#3b1a21;--amber:#e8bf55;--amber-soft:#3a2f12;}}
+@media all{:root[data-theme="dark"]{--bg:#0f172a;--card:#1e293b;--ink:#e8edf6;--muted:#94a3b8;--line:#334155;--accent:#e6a3ae;--accent-soft:#3b1a21;--amber:#e8bf55;--amber-soft:#3a2f12;}}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 .wrap{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
@@ -37,18 +37,22 @@ a.card,div.card:not(.off){border-top:5px solid var(--gold)}
 h2.sec::before{content:"";display:inline-block;width:18px;height:3px;background:var(--accent);vertical-align:middle;margin-right:8px}
 footer{margin-top:40px;text-align:center;color:var(--muted);font-size:14px}
 </style>
+<script src="look/dark.js"></script>
 </head>
 <body>
 <div class="wrap">
   <nav class="crumbs"><a href="https://luckiphysics.github.io/">← Home Hub</a></nav>
   <h1>Physics</h1>
   <p class="sub">Pick a section.</p>
+  <p style="margin:-8px 0 8px"><a href="preview/" style="color:var(--accent);display:inline-flex;min-height:44px;align-items:center">Try the new look</a></p>
   <div class="grid big">
     <a class="card" href="simulations/"><div><div class="icon">⚙️</div><h3>Simulations</h3><p>Interactive models for kinematics, forces, and energy.</p></div><div class="go">Open simulations →</div></a>
     <a class="card" href="ap1/"><div><div class="icon">🎯</div><h3>AP Physics 1 Mini-Lessons</h3><p>Short lessons to do before class, organized by unit.</p></div><div class="go">Open AP Physics 1 →</div></a>
     <a class="card" href="honors/"><div><div class="icon">⚡</div><h3>Honors Physics Mini-Lessons</h3><p>Lessons organized by unit.</p></div><div class="go">Open Honors Physics →</div></a>
+    <a class="card" href="tools/"><div><div class="icon">🧰</div><h3>Teacher Tools</h3><p>Timers and other classroom tools that run in any browser.</p></div><div class="go">Open teacher tools →</div></a>
   </div>
   <footer>Lucki Physics · Hosted on GitHub Pages</footer>
+  <footer class="ver" style="margin-top:8px;font-size:11px">Physics Home · Version 1.0 · Updated Dec 30, 2026</footer>
 </div>
 </body>
 </html>
